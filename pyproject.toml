@@ -42,7 +42,11 @@ Repository = "https://github.com/jonaselgammal/SIGWAY"
 include = ["sigway*"]
 
 [tool.setuptools.package-data]
-sigway = ["binning_coefficients/*.txt", "binning_coefficients/*.h5"]
+sigway = [
+    "binning_coefficients/*.txt",
+    "binning_coefficients/*.h5",
+    "special/data/*.npz",
+]
 
 [tool.black]
 line_length = 80

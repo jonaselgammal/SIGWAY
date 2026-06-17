@@ -15,6 +15,7 @@ from jax.scipy.special import sici
 
 # Local
 from sigway.utils import SM_CG_factor, Omega_radiation_h2_today
+from sigway.special import gamma_jax, G_cheby
 
 jax.config.update("jax_enable_x64", True)
 
@@ -422,6 +423,54 @@ def d_I_sq_IRD_res(index, t, s, k, kmax, etaR):
     )
 
 
+# Constant equation-of-state (w) kernel. For a constant-w background the
+# oscillation-averaged transfer function is expressed through associated
+# Legendre functions of index b = (1 - 3w)/(1 + 3w) and sound speed
+# c_s = sqrt(w); see arXiv:1912.05583. The hard special-function part,
+# G(b, y) = |1 - y^2|^b * (PplusP + 4/pi^2 (QplusQ + QLplusQL)), is evaluated
+# with a precomputed Chebyshev interpolant (sigway.special) -- fast, jit-able
+# and smoothly differentiable, unlike the underlying series (too slow on a grid)
+# or a lookup table (noisy gradients). At w = 1/3 (b = 0) it reduces to I_sq_RD.
+@jit
+def I_sq_w(t, s, k, w):
+    r"""
+    :math:`\overline{I^2_w(t, s)}` for a constant equation of state
+    :math:`w \in (0, 1)`. Note that this term is k-independent (the transition
+    scale factor ``(k/k_max)^{-2b}`` is unity in our convention).
+
+    Parameters:
+    - t: jax.numpy.ndarray
+        Array of t values.
+    - s: jax.numpy.ndarray
+        Array of s values.
+    - k: jax.numpy.ndarray
+        Array of k values (unused; kept for the common kernel signature).
+    - w: float
+        Equation-of-state parameter, in (0, 1). w = 1/3 is radiation.
+
+    Returns:
+    - jax.numpy.ndarray
+        Array of :math:`\overline{I^2_w(t, s)}` values.
+    """
+    b = (1.0 - 3.0 * w) / (1.0 + 3.0 * w)
+    c_s_sq = w
+    u = get_u(t, s)
+    v = get_v(t, s)
+    y = 1.0 - (1.0 - c_s_sq * (u - v) ** 2) / (2.0 * c_s_sq * u * v)
+
+    # b-dependent constant pulled out of the kernel normalisation; the
+    # |1-y^2|^b / (2 c_s^4 u^2 v^2) part is folded as G / (2 c_s^4 u^2 v^2).
+    const_b = (
+        (1.0 + b) ** (-2.0 * (1.0 + b))
+        * 4.0 ** (2.0 * b)
+        * gamma_jax(b + 1.5) ** 4
+        * ((b + 2.0) / (2.0 * b + 3.0)) ** 2
+    )
+    # overline I^2 = 4 * norm * term = 2 const_b G / (c_s^4 u^2 v^2),
+    # with c_s^4 = w^2 and G = |1-y^2|^b * term (Chebyshev interpolant).
+    return 2.0 * const_b / (w**2 * u**2 * v**2) * G_cheby(b, y)
+
+
 class Kernel:
     """Base class for SIGW transfer-function kernels.
 
@@ -501,3 +550,21 @@ class InstantEMDKernel(Kernel):
 
     def overline_Isq_resonant(self, t, s, k, etaR):
         return I_sq_IRD_res(t, s, k, 0.0, etaR)
+
+
+class ConstantWKernel(Kernel):
+    """Constant equation-of-state kernel for w in (0, 1) (k-independent).
+
+    The transfer function is built from associated Legendre functions of index
+    b = (1-3w)/(1+3w), evaluated through a precomputed Chebyshev interpolant
+    (sigway.special): fast, jit-able and smoothly differentiable in w. At
+    w = 1/3 (b = 0, sound speed c_s^2 = 1/3) it reduces to RadiationKernel, so
+    it shares the default "RD" normalisation.
+    """
+
+    k_dependent = False
+    param_names = ("w",)
+    _default_norm = "RD"
+
+    def overline_Isq(self, t, s, k, w):
+        return I_sq_w(t, s, k, w)
