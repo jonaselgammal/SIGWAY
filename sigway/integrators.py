@@ -132,7 +132,11 @@ class SimpsonIntegrator(Integrator):
     def integrate(self, kernel, pzeta, kvec, theta_pz, theta_k):
         theta = (*theta_pz, *theta_k)
         s, t = self._grids(kvec, theta)
-        jittable = getattr(pzeta, "jittable", True)
+        # eager path if EITHER component is non-jittable (the MS solver on the
+        # perturbation side, or a C++-backed kernel like PoltergeistKernel).
+        jittable = getattr(pzeta, "jittable", True) and getattr(
+            kernel, "jittable", True
+        )
         if kernel.resonant_t:
             core = (
                 _simpson_transitioning

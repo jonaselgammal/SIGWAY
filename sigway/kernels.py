@@ -8,6 +8,7 @@ slices) and carry the normalisation.
 """
 
 # Global
+import numpy as np
 import jax
 import jax.numpy as jnp
 from jax import jit, lax
@@ -486,6 +487,9 @@ class Kernel:
     # kernel params whose derivative needs finite differences (see
     # ScalarPerturbations.nonsmooth_params); none for the current kernels.
     nonsmooth_params = ()
+    # whether the integrand core can be jit-ed/traced through this kernel. False
+    # for kernels backed by an external (e.g. C++) call; forces the eager path.
+    jittable = True
     _default_norm = "RD"
 
     def __init__(self, norm=None):
@@ -505,8 +509,13 @@ class Kernel:
             self._norm = lambda k: spec
         self.norm_spec = spec
 
-    def norm(self, k):
-        """Full Omega_GW prefactor (includes the legacy factor of 2)."""
+    def norm(self, k, *kparams):
+        """Full Omega_GW prefactor (includes the legacy factor of 2).
+
+        ``kparams`` is the ordered kernel parameter vector; the preset/constant/
+        callable norms ignore it, but a parameter-dependent norm (e.g.
+        PoltergeistKernel's (k_tilde/H_f)^2) uses it.
+        """
         return self._norm(k)
 
     def overline_Isq(self, t, s, k, *kparams):
@@ -568,3 +577,104 @@ class ConstantWKernel(Kernel):
 
     def overline_Isq(self, t, s, k, w):
         return I_sq_w(t, s, k, w)
+
+
+class PoltergeistKernel(Kernel):
+    """Finite early-matter-domination -> radiation transition kernel.
+
+    Backed by the PoltergeistNet C++ extension (``poltergeist_cpp``): the kernel
+    value comes from solving the background, the scalar perturbations and the
+    tensor Green's function, so it is **not** jit-able (runs on the eager
+    integrator path) and **not** autodiff-able (gradients via finite
+    differences). SIGWAY owns the (s, t) integral and P_zeta; this class returns
+    only the per-node oscillation-averaged kernel I^2.
+
+    The C++ core runs in dimensionless "tilde" units. SIGWAY's wavenumber
+    ``k = 2*pi*f`` is treated as physical and converted internally with
+    ``k_tilde = k * eta_R(T_R)``. Free parameters:
+
+    * ``beta_tilde`` -- transition sharpness (the sole shape parameter; the
+      derived eta_Gamma/Gamma_max are handled inside the C++ calibration);
+    * ``T_R`` -- reheating temperature [GeV] -> eta_R, the frequency-axis scale.
+
+    The source cutoff is NOT a kernel parameter: it is the support of whatever
+    P_zeta the user composes (e.g. a heaviside-cutoff spectrum), as in the
+    instant-eMD case.
+    """
+
+    k_dependent = True
+    jittable = False
+    param_names = ("beta_tilde", "T_R")
+    # the C++ kernel is opaque to jax -> every parameter uses finite differences
+    nonsmooth_params = ("beta_tilde", "T_R")
+
+    def __init__(
+        self,
+        present_day=True,
+        kappa_tol=1.0e-2,
+        kappa_dmax=0.5,
+        bg_n_points=40000,
+    ):
+        # norm is parameter-dependent (see norm()); the base spec is unused.
+        super().__init__(norm=1.0)
+        try:
+            import poltergeist_cpp as _pg
+        except ImportError as exc:  # pragma: no cover - optional dependency
+            raise ImportError(
+                "PoltergeistKernel requires the optional PoltergeistNet "
+                "extension 'poltergeist_cpp', which is not installed. See "
+                "https://github.com/ayagh19/PoltergeistNet for build "
+                "instructions."
+            ) from exc
+        self._pg = _pg
+        self.present_day = present_day
+        self.kappa_tol = kappa_tol
+        self.kappa_dmax = kappa_dmax
+        self.bg_n_points = bg_n_points
+        self._cache = {}  # (beta_tilde, T_R) -> prepare_poltergeist dict
+
+    def _prepare(self, beta_tilde, T_R):
+        """Cached scalars (eta_R, H_f, present_day_factor, gamma_R)."""
+        key = (float(beta_tilde), float(T_R))
+        if key not in self._cache:
+            self._cache[key] = self._pg.prepare_poltergeist(
+                key[0], key[1], bg_n_points=self.bg_n_points
+            )
+        return self._cache[key]
+
+    def overline_Isq(self, t, s, k, beta_tilde, T_R):
+        pr = self._prepare(beta_tilde, T_R)
+        eta_R = pr["eta_R"]
+        u = get_u(t, s)
+        v = get_v(t, s)
+        kt = jnp.asarray(k) * eta_R  # k_tilde = k_phys * eta_R
+        shape = jnp.broadcast_shapes(jnp.shape(u), jnp.shape(kt))
+        kt_b = jnp.broadcast_to(kt, shape)
+        k1t = jnp.broadcast_to(u * kt, shape)
+        k2t = jnp.broadcast_to(v * kt, shape)
+
+        def _flat(x):
+            # np.asarray(jax array) is read-only; the C++ binding needs a
+            # writable, owning, C-contiguous float64 buffer -> force a copy.
+            return np.array(np.asarray(x).ravel(), dtype=np.float64, copy=True)
+
+        i2 = self._pg.compute_kernel_grid(
+            float(beta_tilde),
+            _flat(kt_b),
+            _flat(k1t),
+            _flat(k2t),
+            gamma_R_tilde=pr["gamma_R_tilde"],
+            kappa_tol=self.kappa_tol,
+            kappa_dmax=self.kappa_dmax,
+            bg_n_points=self.bg_n_points,
+        )
+        return jnp.asarray(i2).reshape(shape)
+
+    def norm(self, k, beta_tilde, T_R):
+        """Omega_GW prefactor (1/12)(k_tilde/H_f)^2 [* present-day transfer]."""
+        pr = self._prepare(beta_tilde, T_R)
+        kt = jnp.asarray(k) * pr["eta_R"]
+        base = (1.0 / 12.0) * (kt / pr["H_f"]) ** 2
+        if self.present_day:
+            base = base * pr["present_day_factor"]
+        return base

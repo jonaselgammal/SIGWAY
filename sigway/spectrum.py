@@ -112,7 +112,7 @@ class OmegaGW:
         )
         if self.upsample:
             res = jnp.interp(kvec_full, kvec, res)
-        return self.kernel.norm(kvec_full) * res
+        return self.kernel.norm(kvec_full, *theta_k) * res
 
     def jacobian(self, f, theta, fd_params=None):
         """Jacobian d Omega_GW(f) / d theta.
@@ -124,7 +124,9 @@ class OmegaGW:
         the finite-difference treatment; by default it is the union of the
         perturbation's and kernel's ``nonsmooth_params``.
 
-        Not available for the MS solver path (it is not differentiable).
+        Not available for the MS solver path (it is not differentiable). When
+        the *kernel* is non-jittable (e.g. PoltergeistKernel, a C++ black box)
+        every column is computed by finite differences instead of autodiff.
         """
         if not getattr(self.perturbations, "jittable", True):
             raise ValueError(
@@ -132,8 +134,14 @@ class OmegaGW:
                 "perturbations (e.g. SingleFieldPerturbations)."
             )
         theta = jnp.asarray(theta)
-        jac = jax.jacfwd(lambda th: self(f, *th))(theta)
-        fd = self._nonsmooth if fd_params is None else fd_params
+        if getattr(self.kernel, "jittable", True):
+            jac = jax.jacfwd(lambda th: self(f, *th))(theta)
+            fd = self._nonsmooth if fd_params is None else fd_params
+        else:
+            # opaque kernel: no autodiff at all, every column by central FD.
+            n_f = jnp.asarray(self(f, *theta)).shape[0]
+            jac = jnp.zeros((n_f, theta.shape[0]))
+            fd = self.parameter_names if fd_params is None else fd_params
         for name in fd:
             i = self.parameter_names.index(name)
             h = 1e-5 * max(abs(float(theta[i])), 1.0)
