@@ -612,7 +612,7 @@ class PoltergeistKernel(Kernel):
         self,
         present_day=True,
         kappa_tol=1.0e-2,
-        kappa_dmax=0.5,
+        kappa_dmax=0.125,
         bg_n_points=40000,
     ):
         # norm is parameter-dependent (see norm()); the base spec is unused.
@@ -632,6 +632,9 @@ class PoltergeistKernel(Kernel):
         self.kappa_dmax = kappa_dmax
         self.bg_n_points = bg_n_points
         self._cache = {}  # (beta_tilde, T_R) -> prepare_poltergeist dict
+        # H_f from the last compute_kernel_grid call (batch eta_f); norm() must
+        # use it so (k_tilde/H_f)^2 * I^2 stays eta_f-gauge consistent.
+        self._last_H_f = None
 
     def _prepare(self, beta_tilde, T_R):
         """Cached scalars (eta_R, H_f, present_day_factor, gamma_R)."""
@@ -658,7 +661,7 @@ class PoltergeistKernel(Kernel):
             # writable, owning, C-contiguous float64 buffer -> force a copy.
             return np.array(np.asarray(x).ravel(), dtype=np.float64, copy=True)
 
-        i2 = self._pg.compute_kernel_grid(
+        res = self._pg.compute_kernel_grid(
             float(beta_tilde),
             _flat(kt_b),
             _flat(k1t),
@@ -668,13 +671,22 @@ class PoltergeistKernel(Kernel):
             kappa_dmax=self.kappa_dmax,
             bg_n_points=self.bg_n_points,
         )
-        return jnp.asarray(i2).reshape(shape)
+        # H_f comes from the batch eta_f the kernel actually used; cache it for
+        # norm(), which OmegaGW.__call__ invokes right after this.
+        self._last_H_f = float(res["H_f"])
+        return jnp.asarray(res["I2"]).reshape(shape)
 
     def norm(self, k, beta_tilde, T_R):
-        """Omega_GW prefactor (1/12)(k_tilde/H_f)^2 [* present-day transfer]."""
+        """Omega_GW prefactor (1/12)(k_tilde/H_f)^2 [* present-day transfer].
+
+        Uses H_f from the most recent overline_Isq (the batch eta_f), which
+        OmegaGW.__call__ always evaluates before norm. Falls back to the
+        prepare() estimate (eta_f = 100*etaR) if called standalone.
+        """
         pr = self._prepare(beta_tilde, T_R)
+        H_f = self._last_H_f if self._last_H_f is not None else pr["H_f"]
         kt = jnp.asarray(k) * pr["eta_R"]
-        base = (1.0 / 12.0) * (kt / pr["H_f"]) ** 2
+        base = (1.0 / 12.0) * (kt / H_f) ** 2
         if self.present_day:
             base = base * pr["present_day_factor"]
         return base
