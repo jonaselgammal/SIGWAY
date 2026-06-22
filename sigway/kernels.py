@@ -616,7 +616,9 @@ class PoltergeistKernel(Kernel):
         present_day=True,
         kappa_tol=1.0e-2,
         kappa_dmax=0.125,
+        max_kappa_cache=200000,
         bg_n_points=40000,
+        verbose=False,
     ):
         # norm is parameter-dependent (see norm()); the base spec is unused.
         super().__init__(norm=1.0)
@@ -631,9 +633,14 @@ class PoltergeistKernel(Kernel):
             ) from exc
         self._pg = _pg
         self.present_day = present_day
+        # resolution knobs forwarded to compute_kernel_grid (mutable: set them
+        # on the instance for a convergence study). Grid knobs (n_s, n_t_pole,
+        # n_t_far) live on GaussLegendreIntegrator.
         self.kappa_tol = kappa_tol
         self.kappa_dmax = kappa_dmax
+        self.max_kappa_cache = max_kappa_cache
         self.bg_n_points = bg_n_points
+        self.verbose = verbose
         # Hz per Mpc^-1 (k_to_freq_Hz is linear); used to map SIGWAY's
         # f [Hz] -> k_phys [Mpc^-1] -> k_tilde.
         self._C_Hz = float(self._pg.k_to_freq_Hz(1.0))
@@ -678,7 +685,9 @@ class PoltergeistKernel(Kernel):
             gamma_R_tilde=pr["gamma_R_tilde"],
             kappa_tol=self.kappa_tol,
             kappa_dmax=self.kappa_dmax,
+            max_kappa_cache=self.max_kappa_cache,
             bg_n_points=self.bg_n_points,
+            verbose=self.verbose,
         )
         # H_f comes from the batch eta_f the kernel actually used; cache it for
         # norm(), which OmegaGW.__call__ invokes right after this.
