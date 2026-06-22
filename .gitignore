@@ -168,3 +168,6 @@ _*/
 
 # Exclude perfetto traces
 trace/
+
+# Logo design scratch (not tracked yet)
+logo/
