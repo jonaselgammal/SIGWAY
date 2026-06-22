@@ -30,11 +30,21 @@ from sigway.integrators import (  # noqa: E402
 
 K_MAX_T = 450.0
 A_S, N_S, K_PIV = 2.1e-9, 0.97, 5.82e-11
+C_HZ = float(pg.k_to_freq_Hz(1.0))  # Hz per Mpc^-1 (k=2*pi*f -> k_tilde)
 
 
 def _eta_R_unity():
-    """T_R such that eta_R == 1 (so k_phys == k_tilde)."""
+    """T_R such that eta_R == 1."""
     return pg.T_R_to_eta_R(1.0)
+
+
+def _pz_factory(eta_R):
+    """Heaviside-cut power law; maps SIGWAY k = 2*pi*f [Hz] -> k_tilde."""
+    def p_zeta(k, A_s):
+        kt = jnp.asarray(k) * eta_R / (2.0 * jnp.pi * C_HZ)
+        return jnp.where(kt <= K_MAX_T, A_s * (kt / K_PIV) ** (N_S - 1.0), 0.0)
+
+    return p_zeta
 
 
 def _build(beta, present_day=False, n_pts=20, T_R=None):
@@ -43,14 +53,12 @@ def _build(beta, present_day=False, n_pts=20, T_R=None):
     ker = PoltergeistKernel(present_day=present_day)
     eta_R = ker._prepare(beta, T_R)["eta_R"]
     k_tilde = np.geomspace(1.0, 800.0, n_pts)
-    f = k_tilde / (2.0 * np.pi) / eta_R
-
-    def p_zeta(k, A_s):
-        kt = k * eta_R
-        return jnp.where(kt <= K_MAX_T, A_s * (kt / K_PIV) ** (N_S - 1.0), 0.0)
-
-    pert = AnalyticPerturbations(p_zeta, ("A_s",))
-    integ = GaussLegendreIntegrator(k_max=K_MAX_T / eta_R)
+    # physical f [Hz] whose kernel k_tilde reproduces this k_tilde grid
+    f = k_tilde * C_HZ / eta_R
+    pert = AnalyticPerturbations(_pz_factory(eta_R), ("A_s",))
+    # cutoff in kvec = 2*pi*f units
+    k_max_kvec = K_MAX_T * 2.0 * np.pi * C_HZ / eta_R
+    integ = GaussLegendreIntegrator(k_max=k_max_kvec)
     model = OmegaGW(pert, ker, integrator=integ, f=jnp.asarray(f))
     return model, ker, T_R, k_tilde, jnp.asarray(f)
 
@@ -107,20 +115,16 @@ def test_gl_beats_simpson():
     model_gl, ker, T_R, k_tilde, f = _build(beta)
     eta_R = ker._prepare(beta, T_R)["eta_R"]
 
-    def p_zeta(k, A_s):
-        kt = k * eta_R
-        return jnp.where(kt <= K_MAX_T, A_s * (kt / K_PIV) ** (N_S - 1.0), 0.0)
-
     # a generous fixed Simpson grid (same node budget ballpark)
     def t_grid(kvec, *th):
-        kt = np.asarray(kvec)
+        kt = np.asarray(kvec) * eta_R / (2.0 * np.pi * C_HZ)  # k_tilde
         tmax = 2.0 * K_MAX_T / kt - 1.0
         lo = np.linspace(1e-3, 2.0, 200)
         cols = [np.concatenate([lo, np.geomspace(2.0, max(tm, 2.001), 300)[1:]])
                 for tm in tmax]
         return jnp.asarray(np.stack(cols, axis=1))
 
-    pert = AnalyticPerturbations(p_zeta, ("A_s",))
+    pert = AnalyticPerturbations(_pz_factory(eta_R), ("A_s",))
     model_simp = OmegaGW(pert, PoltergeistKernel(), s=jnp.linspace(0, 1, 41),
                          t=t_grid, f=f)
     ref = np.asarray(

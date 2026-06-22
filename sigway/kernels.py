@@ -589,9 +589,12 @@ class PoltergeistKernel(Kernel):
     differences). SIGWAY owns the (s, t) integral and P_zeta; this class returns
     only the per-node oscillation-averaged kernel I^2.
 
-    The C++ core runs in dimensionless "tilde" units. SIGWAY's wavenumber
-    ``k = 2*pi*f`` is treated as physical and converted internally with
-    ``k_tilde = k * eta_R(T_R)``. Free parameters:
+    The C++ core runs in dimensionless "tilde" units, but ``OmegaGW`` is called
+    with the **physical GW frequency f in Hz** (the SIGWAY convention, via
+    ``k = 2*pi*f``). The kernel converts internally to the dimensionless
+    ``k_tilde`` using PoltergeistNet's exact frequency map:
+    ``k_tilde = k_phys * eta_R`` with ``k_phys = f / k_to_freq_Hz(1 Mpc^-1)``,
+    i.e. ``k_tilde = k * eta_R / (2*pi * C_Hz)``. Free parameters:
 
     * ``beta_tilde`` -- transition sharpness (the sole shape parameter; the
       derived eta_Gamma/Gamma_max are handled inside the C++ calibration);
@@ -631,6 +634,9 @@ class PoltergeistKernel(Kernel):
         self.kappa_tol = kappa_tol
         self.kappa_dmax = kappa_dmax
         self.bg_n_points = bg_n_points
+        # Hz per Mpc^-1 (k_to_freq_Hz is linear); used to map SIGWAY's
+        # f [Hz] -> k_phys [Mpc^-1] -> k_tilde.
+        self._C_Hz = float(self._pg.k_to_freq_Hz(1.0))
         self._cache = {}  # (beta_tilde, T_R) -> prepare_poltergeist dict
         # H_f from the last compute_kernel_grid call (batch eta_f); norm() must
         # use it so (k_tilde/H_f)^2 * I^2 stays eta_f-gauge consistent.
@@ -645,12 +651,15 @@ class PoltergeistKernel(Kernel):
             )
         return self._cache[key]
 
+    def _k_tilde(self, k, eta_R):
+        """SIGWAY k = 2*pi*f [Hz] -> dimensionless k_tilde = k_phys * eta_R."""
+        return jnp.asarray(k) * eta_R / (2.0 * jnp.pi * self._C_Hz)
+
     def overline_Isq(self, t, s, k, beta_tilde, T_R):
         pr = self._prepare(beta_tilde, T_R)
-        eta_R = pr["eta_R"]
         u = get_u(t, s)
         v = get_v(t, s)
-        kt = jnp.asarray(k) * eta_R  # k_tilde = k_phys * eta_R
+        kt = self._k_tilde(k, pr["eta_R"])  # k_tilde from f [Hz]
         shape = jnp.broadcast_shapes(jnp.shape(u), jnp.shape(kt))
         kt_b = jnp.broadcast_to(kt, shape)
         k1t = jnp.broadcast_to(u * kt, shape)
@@ -685,7 +694,7 @@ class PoltergeistKernel(Kernel):
         """
         pr = self._prepare(beta_tilde, T_R)
         H_f = self._last_H_f if self._last_H_f is not None else pr["H_f"]
-        kt = jnp.asarray(k) * pr["eta_R"]
+        kt = self._k_tilde(k, pr["eta_R"])
         base = (1.0 / 12.0) * (kt / H_f) ** 2
         if self.present_day:
             base = base * pr["present_day_factor"]
