@@ -41,11 +41,10 @@ classifiers = [
 # PoltergeistNet extension, which imports as `poltergeist_cpp` and is built from
 # source -- it requires a C++20 compiler, Boost and OpenMP/libomp (on macOS:
 # `CMAKE_PREFIX_PATH=$(brew --prefix libomp) pip install 'sigway[poltergeist]'`).
-# The kernel-grid API currently lives on the kernel-grid-binding branch; repoint
-# this to a tag/main once that branch is merged in PoltergeistNet. The repo is
+# The kernel-grid API lives on PoltergeistNet's main branch. The repo is
 # private, so installation needs credentials (swap to git+ssh if preferred).
 poltergeist = [
-    "poltergeistnet @ git+https://github.com/ayagh19/PoltergeistNet.git@kernel-grid-binding",
+    "poltergeistnet @ git+https://github.com/ayagh19/PoltergeistNet.git@main",
 ]
 
 [project.urls]
