@@ -1,0 +1,137 @@
+# ============================================================================ #
+#  Fisher forecast — gradual eMD -> RD SIGW signal with LISA
+#  run: runs/gradual_transition/1
+#
+#  Format follows ~/Documents/DDPC/YAML_templates/inputs_Fisher.yaml. The one
+#  addition is `signal_model.template: poltergeist`, which runner.py resolves to
+#  a PoltergeistTemplate instance (SIGWAY OmegaGW + PoltergeistKernel) and hands
+#  to the Fisher code through the usual Template_Omega_gw interface.
+# ============================================================================ #
+
+# ---------------------------------------------------------------------------#
+#  Where the upstream Fisher module lives (Fisher_code.py)
+# ---------------------------------------------------------------------------#
+fisher_code_path: "~/Documents/DDPC/Codes"
+
+# ---------------------------------------------------------------------------#
+#  LISA configuration
+# ---------------------------------------------------------------------------#
+lisa_parameters:
+    # 'XX' for a single channel, 'AET' for the noise-orthogonal set
+    channels    : AET
+    # Frequency range and resolution [Hz]
+    fmin        : 3.e-5
+    fmax        : 5.e-1
+    # Observation time; "4.y" is parsed to seconds by fisher.parse_obs_time
+    obs_time    : "4.y"
+    # Duty cycle
+    efficiency  : 1.
+
+# ---------------------------------------------------------------------------#
+#  Instrument noise
+# ---------------------------------------------------------------------------#
+noise_model:
+    template   : 'LISA_noise'
+    parameters :
+        acceleration_noise   : 3.
+        interferometry_noise : 15.
+    channels   : AET
+    kwargs :
+        # NB the '+' is required: YAML 1.1 only resolves an exponent as a float
+        # when the sign is explicit, so `2.5e9` would arrive as the string
+        # "2.5e9" and blow up inside LISA_noise_spectrum_AA.
+        arm_length : 2.5e+9
+
+# ---------------------------------------------------------------------------#
+#  The injected SIGW signal
+#
+#  log_beta is the knob that decides whether this is worth doing at all. Scanned
+#  over 1.7 -> 3.0 at fixed A_s and T_R (see README.md for the table):
+#
+#      log_beta   beta   h^2Om_peak    SNR   sigma(log_beta)
+#         1.70      50     1.5e-14      0.0        47
+#         2.00     100     7.3e-13      1.2       0.97
+#         2.35     224     6.7e-12     10.5       0.296
+#         2.45     282     9.1e-12     13.9       0.323   <-- injected
+#         2.60     398     1.2e-11     18.1       0.445
+#         3.00    1000     1.6e-11     23.4       1.76
+#
+#  Slow transitions are invisible (the eMD enhancement never builds up); very
+#  fast ones saturate to the instantaneous limit, where beta stops being
+#  measurable. log_beta = 2.45 sits where the signal is comfortably detectable
+#  and sigma(log_beta) is near its minimum.
+# ---------------------------------------------------------------------------#
+signal_model:
+    template   : 'poltergeist'
+    parameters :
+        log_A_s  : -8.677780705266081   # log10(2.1e-9), CMB pivot k=0.05/Mpc
+        log_beta :  2.45                # log10(beta_tilde); large = fast
+        log_T_R  :  2.0                 # log10(T_R/GeV) -> peak near 1 mHz
+    kwargs :
+        # Held fixed: n_s is near-degenerate with log_A_s across the LISA band,
+        # and k_max_tilde is near-degenerate with log_T_R (both shift the
+        # spectrum in frequency).
+        n_s          : 0.97
+        k_max_tilde  : 450.
+        # Central-difference step, absolute in the log10 parameters. Validated
+        # against the exact result d ln Omega / d log_A_s = 2 (Omega is
+        # bilinear in P_zeta): rel. error 3.5e-4 at 0.01, second-order
+        # convergent. See runner.py --validate.
+        dstep        : 0.01
+        kernel_kwargs :
+            kappa_tol       : 3.e-4
+            kappa_dmax      : 0.01
+            max_kappa_cache : 5000000
+            bg_n_points     : 40000
+        integrator_kwargs :
+            n_s       : 5
+            n_t_pole  : 30
+            n_t_far   : 10
+
+# ---------------------------------------------------------------------------#
+#  Astrophysical foregrounds — modelled, not treated as noise, so their
+#  parameters are marginalised over in the Fisher.
+# ---------------------------------------------------------------------------#
+foreground_models:
+    galactic_fg :
+        template   : 'galactic'
+        parameters : {log_galactic : -7.841153698063045}
+    extragalactic_fg :
+        template   : 'extragalactic'
+        parameters : {log_extragalactic : -12.38}
+
+# ---------------------------------------------------------------------------#
+#  Analysis options
+# ---------------------------------------------------------------------------#
+fisher:
+    # Parameters shown in the corner plot (null -> all of them)
+    corner_parameters : ['log_A_s', 'log_beta', 'log_T_R']
+    # Warn if SNR < 10 or the matrix is ill conditioned
+    warn : true
+
+posterior_predictive:
+    # 'log' propagates d log Omega/d theta (log-normal predictive, exact in the
+    # amplitude direction since Omega ~ A_s^2, never negative); 'linear'
+    # propagates d Omega/d theta. See fisher.posterior_predictive.
+    mode      : 'log'
+    # Propagated draws (cheap: reuses the Fisher derivatives)
+    n_samples : 4000
+    # Exact re-evaluations: one full SIGWAY + PoltergeistNet solve per draw.
+    # These make no linearity assumption and are what the reconstruction plot
+    # actually shows. Cost ~4 s per draw on the reduced grid below.
+    n_exact              : 150
+    exact_n_freq         : 160
+    exact_decades_below  : 2.0
+    seed                 : 20260810
+
+power_law_sensitivity:
+    snr_threshold : 10.
+    alpha_range   : [-10., 10.]
+    n_alpha       : 400
+    f_ref         : 1.e-3
+
+output:
+    plot_dir  : "plots"
+    data_dir  : "."
+    formats   : ["pdf", "png"]
+    use_tex   : true
