@@ -75,7 +75,7 @@ class PoltergeistTemplate(Template_Omega_gw):
     kernel_kwargs : dict
         Resolution knobs forwarded to `PoltergeistKernel`. The defaults here
         match the tightened settings in SIGWAY's `poltergeist_pipeline.ipynb`
-        (``kappa_tol=3e-4``), not the looser library defaults.
+        (``transfer_rtol=3e-4``), not the looser library defaults.
     integrator_kwargs : dict
         Grid knobs forwarded to `GaussLegendreIntegrator`.
     """
@@ -106,9 +106,8 @@ class PoltergeistTemplate(Template_Omega_gw):
 
         kk = dict(
             present_day=True,
-            kappa_tol=3e-4,
-            kappa_dmax=0.01,
-            max_kappa_cache=5_000_000,
+            transfer_rtol=3e-4,
+            max_transfer_nodes=5_000_000,
             bg_n_points=40000,
             verbose=False,
         )

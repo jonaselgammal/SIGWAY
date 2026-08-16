@@ -1000,9 +1000,8 @@ class PoltergeistKernel(Kernel):
     def __init__(
         self,
         present_day=True,
-        kappa_tol=1.0e-2,
-        kappa_dmax=0.125,
-        max_kappa_cache=200000,
+        transfer_rtol=1.0e-3,
+        max_transfer_nodes=10000,
         bg_n_points=40000,
         verbose=False,
     ):
@@ -1022,9 +1021,8 @@ class PoltergeistKernel(Kernel):
         # resolution knobs forwarded to compute_kernel_grid (mutable: set them
         # on the instance for a convergence study). Grid knobs (n_s, n_t_pole,
         # n_t_far) live on GaussLegendreIntegrator.
-        self.kappa_tol = kappa_tol
-        self.kappa_dmax = kappa_dmax
-        self.max_kappa_cache = max_kappa_cache
+        self.transfer_rtol = transfer_rtol
+        self.max_transfer_nodes = max_transfer_nodes
         self.bg_n_points = bg_n_points
         self.verbose = verbose
         # Hz per Mpc^-1 (k_to_freq_Hz is linear); used to map SIGWAY's
@@ -1069,9 +1067,8 @@ class PoltergeistKernel(Kernel):
             _flat(k1t),
             _flat(k2t),
             gamma_R_tilde=pr["gamma_R_tilde"],
-            kappa_tol=self.kappa_tol,
-            kappa_dmax=self.kappa_dmax,
-            max_kappa_cache=self.max_kappa_cache,
+            transfer_rtol=self.transfer_rtol,
+            max_transfer_nodes=self.max_transfer_nodes,
             bg_n_points=self.bg_n_points,
             verbose=self.verbose,
         )

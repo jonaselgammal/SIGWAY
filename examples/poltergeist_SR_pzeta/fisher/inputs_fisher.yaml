@@ -79,9 +79,8 @@ signal_model:
         # convergent. See runner.py --validate.
         dstep        : 0.01
         kernel_kwargs :
-            kappa_tol       : 3.e-4
-            kappa_dmax      : 0.01
-            max_kappa_cache : 5000000
+            transfer_rtol      : 3.e-4
+            max_transfer_nodes : 5000000
             bg_n_points     : 40000
         integrator_kwargs :
             n_s       : 5
