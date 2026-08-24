@@ -3,8 +3,8 @@
 #  run: runs/gradual_transition/1
 #
 #  Format follows ~/Documents/DDPC/YAML_templates/inputs_Fisher.yaml. The one
-#  addition is `signal_model.template: poltergeist`, which runner.py resolves to
-#  a PoltergeistTemplate instance (SIGWAY OmegaGW + PoltergeistKernel) and hands
+#  addition is `signal_model.template: finite_transition`, which runner.py resolves to
+#  a FiniteTransitionTemplate instance (SIGWAY OmegaGW + FiniteTransitionKernel) and hands
 #  to the Fisher code through the usual Template_Omega_gw interface.
 # ============================================================================ #
 
@@ -62,7 +62,7 @@ noise_model:
 #  and sigma(log_beta) is near its minimum.
 # ---------------------------------------------------------------------------#
 signal_model:
-    template   : 'poltergeist'
+    template   : 'finite_transition'
     parameters :
         log_A_s  : -8.677780705266081   # log10(2.1e-9), CMB pivot k=0.05/Mpc
         log_beta :  2.45                # log10(beta_tilde); large = fast
@@ -115,7 +115,7 @@ posterior_predictive:
     mode      : 'log'
     # Propagated draws (cheap: reuses the Fisher derivatives)
     n_samples : 4000
-    # Exact re-evaluations: one full SIGWAY + PoltergeistNet solve per draw.
+    # Exact re-evaluations: one full SIGWAY + SIGWKernels solve per draw.
     # These make no linearity assumption and are what the reconstruction plot
     # actually shows. Cost ~4 s per draw on the reduced grid below.
     n_exact              : 150

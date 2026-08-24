@@ -37,14 +37,14 @@ classifiers = [
 # Optional backends. The core package stays pure Python + JAX; extras pull in
 # compiled / external dependencies only when needed.
 [project.optional-dependencies]
-# Finite eMD->RD transition kernel (sigway.kernels.PoltergeistKernel). Needs the
-# PoltergeistNet extension, which imports as `poltergeist_cpp` and is built from
+# Finite eMD->RD transition kernel (sigway.kernels.FiniteTransitionKernel). Needs the
+# SIGWKernels extension, which imports as `sigw_kernels` and is built from
 # source -- it requires a C++20 compiler, Boost and OpenMP/libomp (on macOS:
-# `CMAKE_PREFIX_PATH=$(brew --prefix libomp) pip install 'sigway[poltergeist]'`).
-# The kernel-grid API lives on PoltergeistNet's main branch. The repo is
+# `CMAKE_PREFIX_PATH=$(brew --prefix libomp) pip install 'sigway[sigw-kernels]'`).
+# The kernel-grid API lives on SIGWKernels's main branch. The repo is
 # private, so installation needs credentials (swap to git+ssh if preferred).
-poltergeist = [
-    "poltergeistnet @ git+https://github.com/ayagh19/PoltergeistNet.git@main",
+"sigw-kernels" = [
+    "sigw-kernels @ git+https://github.com/ayagh19/SIGWKernels.git@main",
 ]
 
 [project.urls]

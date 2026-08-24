@@ -50,17 +50,17 @@ def load_config(path):
 
 def build_signal_dict(cfg):
     """Resolve `signal_model.template` to a Template_Omega_gw instance."""
-    from poltergeist_template import PoltergeistTemplate
+    from finite_transition_template import FiniteTransitionTemplate
 
     sm = dict(cfg["signal_model"])
-    name = sm.get("template", "poltergeist")
-    if name != "poltergeist":
+    name = sm.get("template", "finite_transition")
+    if name != "finite_transition":
         raise ValueError(
             f"unknown signal template {name!r}; this run only defines "
-            "'poltergeist'. Any other name would be looked up in the SGWBinner "
+            "'finite_transition'. Any other name would be looked up in the SGWBinner "
             "template bank instead — add it explicitly if that is what you want."
         )
-    template = PoltergeistTemplate(**(sm.get("kwargs") or {}))
+    template = FiniteTransitionTemplate(**(sm.get("kwargs") or {}))
     return {"sigw": {"template": template, "parameters": sm["parameters"]}}, template
 
 
@@ -134,7 +134,7 @@ def validate(template, cfg, freq):
               f"frequencies (solver failure, not physics):")
         for i in bad[:5]:
             print(f"         f = {freq[i]:.5e} Hz")
-        print("       Not patched. See PoltergeistTemplate.interior_zeros.")
+        print("       Not patched. See FiniteTransitionTemplate.interior_zeros.")
 
     print(f"\nC++ solves so far: {template.n_solves}")
     return ok
