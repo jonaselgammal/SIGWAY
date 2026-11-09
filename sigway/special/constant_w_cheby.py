@@ -50,10 +50,24 @@ def _clenshaw_last(c, x):
 def _cheb2d(C, xb, xy):
     """Evaluate the tensor-product Chebyshev series ``C`` (nb, ny).
 
-    ``xb`` is the (scalar) b-coordinate, ``xy`` the y-coordinate array; both in
-    [-1, 1]. The y-axis Clenshaw is run for all b-rows at once (one vectorised
-    recurrence rather than a per-row Python loop), then the b-axis is reduced.
+    ``xb`` is the b-coordinate and ``xy`` the y-coordinate array, both in
+    [-1, 1]. When ``xb`` is a scalar, as it is for a kernel at fixed w, the
+    series is contracted over b first, leaving ny coefficients and a single
+    recurrence per point. That is the same double sum as running the y
+    recurrence for every b-row at every point, at about 1/25 of the cost.
+    An array ``xb`` takes the general path below.
     """
+    if jnp.ndim(xb) == 0:
+        T = [jnp.ones_like(xb), xb]
+        for _ in range(2, C.shape[0]):
+            T.append(2.0 * xb * T[-1] - T[-2])
+        cy = jnp.tensordot(jnp.stack(T), C, axes=(0, 0))  # (ny,)
+        b1 = jnp.zeros_like(xy)
+        b2 = jnp.zeros_like(xy)
+        for k in range(cy.shape[0] - 1, 0, -1):
+            b1, b2 = cy[k] + 2.0 * xy * b1 - b2, b1
+        return cy[0] + xy * b1 - b2
+
     ny = C.shape[1]
     xe = xy[..., None]  # broadcast over the nb b-rows
     b1 = jnp.zeros(xe.shape[:-1] + (C.shape[0],))
