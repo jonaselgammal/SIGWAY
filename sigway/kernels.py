@@ -565,8 +565,8 @@ def d_I_sq_IRD_res(index, t, s, k, kmax, etaR):
 def I_sq_w(t, s, k, w):
     r"""
     :math:`\overline{I^2_w(t, s)}` for a constant equation of state
-    :math:`w \in (0, 1)`. Note that this term is k-independent (the transition
-    scale factor ``(k/k_max)^{-2b}`` is unity in our convention).
+    :math:`w \in (0, 1)`. This term is independent of :math:`k`; the
+    :math:`(k/k_{\rm ref})^{-2b}` factor lives in `ConstantWKernel.norm`.
 
     Parameters:
     - t: jax.numpy.ndarray
@@ -948,21 +948,48 @@ class InstantEMDKernel(Kernel):
 
 
 class ConstantWKernel(Kernel):
-    """Constant equation-of-state kernel for w in (0, 1) (k-independent).
+    r"""Kernel for scalar-induced GWs produced during a constant-$w$ era.
 
     The transfer function is built from associated Legendre functions of index
-    b = (1-3w)/(1+3w), evaluated through a precomputed Chebyshev interpolant
-    (sigway.special): fast, jit-able and smoothly differentiable in w. At
-    w = 1/3 (b = 0, sound speed c_s^2 = 1/3) it reduces to RadiationKernel, so
-    it shares the default "RD" normalisation.
+    $b = (1-3w)/(1+3w)$, evaluated through a precomputed Chebyshev interpolant
+    (`sigway.special`): fast, jit-able and smoothly differentiable in $w$. At
+    $w = 1/3$ ($b = 0$, sound speed $c_s^2 = 1/3$) it reduces to
+    `RadiationKernel`.
+
+    $\overline{I^2}$ is independent of $k$, but $\Omega_{\rm GW}$ is not: it
+    carries a factor $(k/k_{\rm ref})^{-2b}$, which is applied in `norm`. With
+    the default 'RD' preset the prefactor is
+    $c_g \Omega_{r,0} h^2 / 12 \times (k/k_{\rm ref})^{-2b}$.
+
+    The `norm` argument sets the units prefactor, as for any other kernel, and
+    the $k$-dependent factor multiplies whatever it returns. Override the
+    `norm` method instead to replace both.
+
+    Parameters
+    ----------
+    k_ref : float
+        Scale the amplitude is referred to (Mpc$^{-1}$). Pass the physical
+        $k_{\rm rh}$ for a physical $\mathcal{P}_\zeta$ amplitude, or a chosen
+        pivot, in which case the fitted amplitude absorbs
+        $(k_{\rm rh}/k_{\rm ref})^{b}$.
+    norm : str, float or callable, optional
+        Units prefactor, as in `Kernel`. Defaults to the 'RD' preset.
     """
 
     k_dependent = False
     param_names = ("w",)
     _default_norm = "RD"
 
+    def __init__(self, k_ref, norm=None):
+        super().__init__(norm=norm)
+        self.k_ref = float(k_ref)
+
     def overline_Isq(self, t, s, k, w):
         return I_sq_w(t, s, k, w)
+
+    def norm(self, k, w):
+        b = (1.0 - 3.0 * w) / (1.0 + 3.0 * w)
+        return super().norm(k, w) * (k / self.k_ref) ** (-2.0 * b)
 
 
 class PoltergeistKernel(Kernel):

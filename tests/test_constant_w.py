@@ -72,12 +72,18 @@ def _isq_w_exact_core(t, s, w):
     return 2.0 * const_b / (w**2 * u**2 * v**2) * G
 
 
-class _ExactWKernel(Kernel):
-    """Reference constant-w kernel using the exact series (slow; tests only)."""
+#: Reference scale for the (k/k_ref)^{-2b} factor. Its value is arbitrary for
+#: these tests: at w = 1/3 the factor is identically 1, and wherever two
+#: kernels are compared both carry the same one, so it cancels.
+K_REF = 1e-2
 
-    k_dependent = False
-    param_names = ("w",)
-    _default_norm = "RD"
+
+class _ExactWKernel(ConstantWKernel):
+    """Reference constant-w kernel using the exact series (slow; tests only).
+
+    Subclasses the kernel under test so that both sides share `norm`, EOS
+    factor included; only `overline_Isq` differs.
+    """
 
     def overline_Isq(self, t, s, k, w):
         return _isq_w_exact_core(t, s, w)
@@ -93,15 +99,17 @@ def _grid():
 # --- structure --------------------------------------------------------------
 def test_kernel_metadata():
     """ConstantWKernel declares the w parameter and RD-matching defaults."""
-    ker = ConstantWKernel()
+    ker = ConstantWKernel(K_REF)
     assert isinstance(ker, Kernel)
     assert ker.param_names == ("w",)
     assert ker.k_dependent is False
     assert ker.resonant_t == ()
     # default normalisation matches RadiationKernel (so w=1/3 is continuous)
     k = jnp.geomspace(1e-3, 1.0, 5)
+    # at w = 1/3 the EOS factor (k/k_ref)^{-2b} is identically 1, so the
+    # prefactor must coincide with RadiationKernel's
     rd_norm = np.array(RadiationKernel().norm(k))
-    assert np.allclose(np.array(ker.norm(k)), rd_norm)
+    assert np.allclose(np.array(ker.norm(k, 1.0 / 3.0)), rd_norm)
 
 
 # --- approximation accuracy vs the exact series -----------------------------
@@ -147,7 +155,7 @@ def _lognormal_model(kernel, f=None):
 
 
 def _lognormal_constw_model():
-    return _lognormal_model(ConstantWKernel())
+    return _lognormal_model(ConstantWKernel(K_REF))
 
 
 def test_omega_w_third_matches_radiation_model():
@@ -171,8 +179,8 @@ def test_omega_w_matches_exact_series():
     while_loop the Chebyshev path exists to avoid).
     """
     f = jnp.geomspace(1e-4, 5e-2, 40)
-    m_cheby, cfg = _lognormal_model(ConstantWKernel(), f=f)
-    m_exact, _ = _lognormal_model(_ExactWKernel(), f=f)
+    m_cheby, cfg = _lognormal_model(ConstantWKernel(K_REF), f=f)
+    m_exact, _ = _lognormal_model(_ExactWKernel(K_REF), f=f)
     w = 0.45
     o_c = np.array(m_cheby(f, *cfg["params"], w))
     o_e = np.array(m_exact(f, *cfg["params"], w))
@@ -204,3 +212,56 @@ def test_omega_w_differentiable_in_w():
     big = np.abs(fd) > peak * 1e-2
     rel = np.abs(jac[big] / fd[big] - 1.0)
     assert np.nanmedian(rel) < 5e-2
+
+
+# --- the EOS factor in norm -------------------------------------------------
+from sigway.kernels import NORM_PRESETS  # noqa: E402
+
+_RD = NORM_PRESETS["RD"]
+
+
+def _b(w):
+    return (1.0 - 3.0 * w) / (1.0 + 3.0 * w)
+
+
+@pytest.mark.parametrize("w", [0.20, 0.28, 0.45, 0.60])
+def test_norm_is_units_prefactor_times_power_law(w):
+    """norm = units prefactor * (k/k_ref)^{-2b}, exactly."""
+    k = np.geomspace(1e-3, 1e-1, 7)
+    got = np.array(ConstantWKernel(K_REF).norm(k, w))
+    assert np.allclose(got, _RD * (k / K_REF) ** (-2.0 * _b(w)),
+                       rtol=0, atol=0)
+
+
+def test_norm_tilt_is_unity_at_k_ref():
+    for w in (0.20, 0.45, 0.60):
+        got = np.array(ConstantWKernel(K_REF).norm(np.array([K_REF]), w))
+        assert float(got[0]) == _RD
+
+
+@pytest.mark.parametrize("spec", ["CT", 2.0])
+def test_norm_argument_sets_units_only(spec):
+    """`norm=` replaces the units prefactor; the EOS factor still applies."""
+    w, k = 0.28, np.geomspace(1e-3, 1e-1, 5)
+    base = NORM_PRESETS[spec] if isinstance(spec, str) else spec
+    got = np.array(ConstantWKernel(K_REF, norm=spec).norm(k, w))
+    assert np.allclose(got, base * (k / K_REF) ** (-2.0 * _b(w)),
+                       rtol=0, atol=0)
+
+
+def test_norm_method_override_replaces_everything():
+    """Overriding the method, not the argument, drops the EOS factor."""
+
+    class _NoTilt(ConstantWKernel):
+        def norm(self, k, w):
+            return Kernel.norm(self, k, w)
+
+    k = np.geomspace(1e-3, 1e-1, 5)
+    assert np.allclose(np.array(_NoTilt(K_REF).norm(k, 0.28)), _RD,
+                       rtol=0, atol=0)
+
+
+def test_k_ref_is_required():
+    """No value of k_ref makes the factor vanish, so there is no safe default."""
+    with pytest.raises(TypeError):
+        ConstantWKernel()
