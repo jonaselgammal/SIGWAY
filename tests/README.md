@@ -66,11 +66,11 @@ the regression cannot return silently.
 
 ## Coverage gaps (intentional)
 
-- **Constant-w kernel** (`I_sq_w`, Legendre) and **poltergeist** finite-transition
+- **Constant-w kernel** (`I_sq_w`, Legendre) and **finite-transition** finite-transition
   kernel — not present on `1-add-tests` (constant-w is on an older fork;
-  `omega_gw_poltergeist.py` is only on the `poltergeist` branch). The
+  `finite_transition.py` is only on the `finite_transition` branch). The
   `w → 1/3 → RD` and instant-vs-finite-transition limits are **deferred** until
-  those land here. (The `poltergeist_cpp` extension imports, but its sigway
+  those land here. (The `sigw_kernels` extension imports, but its sigway
   wrapper does not exist on this branch.)
 - **eMD IR/UV tails**: the paper's 100-pt geomspace t-grid under-resolves the
   `t^4` large-V integrand for `k << kmax` (and the steep `k > kmax` fall-off).

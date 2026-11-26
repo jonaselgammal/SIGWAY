@@ -244,7 +244,7 @@ class OmegaGW:
         use ``fd_params`` to override.
 
         If the *kernel* itself is non-jittable (e.g.
-        [PoltergeistKernel][sigway.kernels.PoltergeistKernel], a C++ black box),
+        [FiniteTransitionKernel][sigway.kernels.FiniteTransitionKernel], a C++ black box),
         it cannot be auto-differentiated at all, so *every* column is computed
         by central finite differences.
 

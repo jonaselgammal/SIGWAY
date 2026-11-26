@@ -696,7 +696,7 @@ class Kernel:
 
         ``kparams`` is the ordered kernel parameter vector; preset / constant /
         callable norms ignore it, but a parameter-dependent norm (e.g.
-        PoltergeistKernel's $(k_{\rm tilde}/H_f)^2$) uses it.
+        FiniteTransitionKernel's $(k_{\rm tilde}/H_f)^2$) uses it.
 
         Parameters
         ----------
@@ -992,10 +992,10 @@ class ConstantWKernel(Kernel):
         return super().norm(k, w) * (k / self.k_ref) ** (-2.0 * b)
 
 
-class PoltergeistKernel(Kernel):
+class FiniteTransitionKernel(Kernel):
     """Finite early-matter-domination -> radiation transition kernel.
 
-    Backed by the PoltergeistNet C++ extension (``poltergeist_cpp``): the kernel
+    Backed by the SIGWKernels C++ extension (``sigw_kernels``): the kernel
     value comes from solving the background, the scalar perturbations and the
     tensor Green's function, so it is **not** jit-able (runs on the eager
     integrator path) and **not** autodiff-able (gradients via finite
@@ -1005,7 +1005,7 @@ class PoltergeistKernel(Kernel):
     The C++ core runs in dimensionless "tilde" units, but ``OmegaGW`` is called
     with the **physical GW frequency f in Hz** (the SIGWAY convention, via
     ``k = 2*pi*f``). The kernel converts internally to the dimensionless
-    ``k_tilde`` using PoltergeistNet's exact frequency map:
+    ``k_tilde`` using SIGWKernels's exact frequency map:
     ``k_tilde = k_phys * eta_R`` with ``k_phys = f / k_to_freq_Hz(1 Mpc^-1)``,
     i.e. ``k_tilde = k * eta_R / (2*pi * C_Hz)``. Free parameters:
 
@@ -1035,12 +1035,12 @@ class PoltergeistKernel(Kernel):
         # norm is parameter-dependent (see norm()); the base spec is unused.
         super().__init__(norm=1.0)
         try:
-            import poltergeist_cpp as _pg
+            import sigw_kernels as _pg
         except ImportError as exc:  # pragma: no cover - optional dependency
             raise ImportError(
-                "PoltergeistKernel requires the optional PoltergeistNet "
-                "extension 'poltergeist_cpp', which is not installed. See "
-                "https://github.com/ayagh19/PoltergeistNet for build "
+                "FiniteTransitionKernel requires the optional SIGWKernels "
+                "extension 'sigw_kernels', which is not installed. See "
+                "https://github.com/ayagh19/SIGWKernels for build "
                 "instructions."
             ) from exc
         self._pg = _pg
@@ -1055,7 +1055,7 @@ class PoltergeistKernel(Kernel):
         # Hz per Mpc^-1 (k_to_freq_Hz is linear); used to map SIGWAY's
         # f [Hz] -> k_phys [Mpc^-1] -> k_tilde.
         self._C_Hz = float(self._pg.k_to_freq_Hz(1.0))
-        self._cache = {}  # (beta_tilde, T_R) -> prepare_poltergeist dict
+        self._cache = {}  # (beta_tilde, T_R) -> prepare_transition dict
         # H_f from the last compute_kernel_grid call (batch eta_f); norm() must
         # use it so (k_tilde/H_f)^2 * I^2 stays eta_f-gauge consistent.
         self._last_H_f = None
@@ -1064,7 +1064,7 @@ class PoltergeistKernel(Kernel):
         """Cached scalars (eta_R, H_f, present_day_factor, gamma_R)."""
         key = (float(beta_tilde), float(T_R))
         if key not in self._cache:
-            self._cache[key] = self._pg.prepare_poltergeist(
+            self._cache[key] = self._pg.prepare_transition(
                 key[0], key[1], bg_n_points=self.bg_n_points
             )
         return self._cache[key]

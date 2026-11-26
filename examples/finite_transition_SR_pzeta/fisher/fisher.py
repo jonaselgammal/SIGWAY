@@ -428,7 +428,7 @@ def exact_predictive(fish, component, cov, template, theta, n_draws=120,
     here: sigma(log_beta) ~ 0.3 spans beta_tilde ~ 130-600, and over that range
     the spectrum changes shape, not just amplitude. This function makes no such
     assumption — it draws theta from the Gaussian parameter posterior and runs
-    the full SIGWAY + PoltergeistNet solve for each one.
+    the full SIGWAY + SIGWKernels solve for each one.
 
     That costs one C++ solve per draw, hence the reduced frequency grid.
 
@@ -546,7 +546,7 @@ def plot_reconstruction(ep, pp=None, pls=None, ax=None, title=None,
         ax.loglog(pf[m], pq[84][m], color="darkgreen", ls="--", lw=1.2)
 
     # Mask any interior zero (a kernel failure, see
-    # PoltergeistTemplate.interior_zeros) so it does not draw a fake cliff, and
+    # FiniteTransitionTemplate.interior_zeros) so it does not draw a fake cliff, and
     # mark it explicitly rather than hiding it.
     inner = np.zeros(len(fid), bool)
     inner[1:-1] = (fid[1:-1] <= 0) & (fid[:-2] > 0) & (fid[2:] > 0)

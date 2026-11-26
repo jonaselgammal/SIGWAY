@@ -1,9 +1,9 @@
-"""PoltergeistKernel + GaussLegendreIntegrator (PoltergeistNet C++ backend).
+"""FiniteTransitionKernel + GaussLegendreIntegrator (SIGWKernels C++ backend).
 
-These tests need the optional ``poltergeist_cpp`` extension; they skip cleanly
+These tests need the optional ``sigw_kernels`` extension; they skip cleanly
 when it is not built. The reference is the monolithic C++ pipeline
-``poltergeist_cpp.compute_spectrum`` (its own pole-aware Gauss-Legendre grid):
-the SIGWAY composition (PoltergeistKernel returning only the kernel, SIGWAY
+``sigw_kernels.compute_spectrum`` (its own pole-aware Gauss-Legendre grid):
+the SIGWAY composition (FiniteTransitionKernel returning only the kernel, SIGWAY
 owning the (s,t) integral via GaussLegendreIntegrator and P_zeta) must reproduce
 it.
 
@@ -18,9 +18,9 @@ import pytest
 
 jax.config.update("jax_enable_x64", True)
 
-pg = pytest.importorskip("poltergeist_cpp")
+pg = pytest.importorskip("sigw_kernels")
 
-from sigway.kernels import PoltergeistKernel, Kernel  # noqa: E402
+from sigway.kernels import FiniteTransitionKernel, Kernel  # noqa: E402
 from sigway.perturbations import AnalyticPerturbations  # noqa: E402
 from sigway.spectrum import OmegaGW  # noqa: E402
 from sigway.integrators import (  # noqa: E402
@@ -50,7 +50,7 @@ def _pz_factory(eta_R):
 def _build(beta, present_day=False, n_pts=20, T_R=None):
     # default: T_R so eta_R == 1 (lets us compare to compute_spectrum in tilde)
     T_R = _eta_R_unity() if T_R is None else T_R
-    ker = PoltergeistKernel(present_day=present_day)
+    ker = FiniteTransitionKernel(present_day=present_day)
     eta_R = ker._prepare(beta, T_R)["eta_R"]
     k_tilde = np.geomspace(1.0, 800.0, n_pts)
     # physical f [Hz] whose kernel k_tilde reproduces this k_tilde grid
@@ -65,7 +65,7 @@ def _build(beta, present_day=False, n_pts=20, T_R=None):
 
 # --- structure --------------------------------------------------------------
 def test_kernel_metadata():
-    ker = PoltergeistKernel()
+    ker = FiniteTransitionKernel()
     assert isinstance(ker, Kernel)
     assert ker.param_names == ("beta_tilde", "T_R")
     assert ker.k_dependent is True
@@ -89,7 +89,7 @@ def test_gl_grid_matches_cpp():
 # --- end-to-end accuracy vs the C++ pipeline --------------------------------
 @pytest.mark.parametrize("beta", [1.0, 5.0])
 def test_gl_matches_compute_spectrum(beta):
-    """OmegaGW(PoltergeistKernel, GaussLegendre) == compute_spectrum (bulk).
+    """OmegaGW(FiniteTransitionKernel, GaussLegendre) == compute_spectrum (bulk).
 
     The Gauss-Legendre integrator reproduces the C++ source-era spectrum to
     ~1e-5 across the physically relevant range (within ~6 orders of the peak).
@@ -125,7 +125,7 @@ def test_gl_beats_simpson():
         return jnp.asarray(np.stack(cols, axis=1))
 
     pert = AnalyticPerturbations(_pz_factory(eta_R), ("A_s",))
-    model_simp = OmegaGW(pert, PoltergeistKernel(), s=jnp.linspace(0, 1, 41),
+    model_simp = OmegaGW(pert, FiniteTransitionKernel(), s=jnp.linspace(0, 1, 41),
                          t=t_grid, f=f)
     ref = np.asarray(
         pg.compute_spectrum(beta, k_tilde, k_max_tilde=K_MAX_T, A_s=A_S,

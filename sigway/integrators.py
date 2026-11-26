@@ -276,7 +276,7 @@ class SimpsonIntegrator(Integrator):
         theta = (*theta_pz, *theta_k)
         s, t = self._grids(kvec, theta)
         # eager path if EITHER component is non-jittable (the MS solver on the
-        # perturbation side, or a C++-backed kernel like PoltergeistKernel).
+        # perturbation side, or a C++-backed kernel like FiniteTransitionKernel).
         jittable = getattr(pzeta, "jittable", True) and getattr(
             kernel, "jittable", True
         )
@@ -307,7 +307,7 @@ class SimpsonIntegrator(Integrator):
 def _ts_gl_grid(k, k_max, n_s, n_t_pole, n_t_far, t_pole):
     """Flat (s, t, weight) Gauss-Legendre grid for one output k.
 
-    Faithful numpy port of PoltergeistNet's ``build_ts_grid``: the exact
+    Faithful numpy port of SIGWKernels's ``build_ts_grid``: the exact
     triangular cutoff domain s in [0, min(1, t_cap - t)], t in [0, t_cap] with
     t_cap = 2 k_max/k - 1, t integrated outermost (so the resonance stays a
     fixed quadrature boundary), GL nodes clustered toward the pole at t_pole via
@@ -407,17 +407,17 @@ def _ts_gl_grid(k, k_max, n_s, n_t_pole, n_t_far, t_pole):
 class GaussLegendreIntegrator(Integrator):
     """Pole-aware Gauss-Legendre (s, t) quadrature on the exact cutoff domain.
 
-    A faithful port of PoltergeistNet's ``build_ts_grid``: it integrates the
+    A faithful port of SIGWKernels's ``build_ts_grid``: it integrates the
     exact triangular domain s in [0, min(1, t_cap - t)], t in [0, t_cap] with
     t_cap = 2 k_max/k - 1, with t outermost and GL nodes clustered (q^4 map)
     around the resonance at ``t_pole`` (default sqrt(3)-1, the SIGW
     sound-horizon pole). This removes the three error sources of Simpson on
-    resonant + cutoff kernels (eMD, poltergeist): the heaviside-step at the
+    resonant + cutoff kernels (eMD, finite_transition): the heaviside-step at the
     domain edge, the unresolved (log)^2 resonance, and the k-dependent stepping
     from crossing the pole one grid row at a time.
 
     The whole (s, t) grid for every output k is evaluated in a single call to
-    ``kernel.overline_Isq`` (one batched C++ solve for PoltergeistKernel), then
+    ``kernel.overline_Isq`` (one batched C++ solve for FiniteTransitionKernel), then
     summed per k. Runs eagerly (the grid shape is data-dependent), so it does
     not jit-trace -- intended for the resonant/cutoff kernels, which are eager
     anyway; ``SimpsonIntegrator`` remains the jit-friendly default elsewhere.
@@ -428,7 +428,7 @@ class GaussLegendreIntegrator(Integrator):
         Source cutoff in the same units as ``kvec`` (= 2*pi*f). A callable
         receives ``(kvec, *theta)``.
     n_s, n_t_pole, n_t_far : int
-        Gauss-Legendre node counts (match PoltergeistNet's defaults).
+        Gauss-Legendre node counts (match SIGWKernels's defaults).
     t_pole : float or None
         Resonance to cluster toward; None disables clustering (plain GL).
     """

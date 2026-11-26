@@ -1,10 +1,10 @@
-"""SIGWAY `PoltergeistKernel` as an SGWBinner `Template_Omega_gw`.
+"""SIGWAY `FiniteTransitionKernel` as an SGWBinner `Template_Omega_gw`.
 
 This is the glue between the two stacks:
 
 * **SIGWAY** owns the physics — `OmegaGW(perturbations, kernel, integrator)` with
-  `PoltergeistKernel` (the finite-duration eMD -> RD transition, backed by the
-  PoltergeistNet C++ extension).
+  `FiniteTransitionKernel` (the finite-duration eMD -> RD transition, backed by the
+  SIGWKernels C++ extension).
 * **SGWBinner** (`sgwb_common`) owns the LISA machinery — the Fisher code in
   `~/Documents/DDPC` drives everything through the `Template_Omega_gw`
   interface (`template`, `d1`, `parameterNames`).
@@ -45,8 +45,8 @@ import jax.numpy as jnp
 
 jax.config.update("jax_enable_x64", True)
 
-import poltergeist_cpp as pg
-from sigway.kernels import PoltergeistKernel
+import sigw_kernels as pg
+from sigway.kernels import FiniteTransitionKernel
 from sigway.perturbations import AnalyticPerturbations
 from sigway.spectrum import OmegaGW
 from sigway.integrators import GaussLegendreIntegrator
@@ -59,7 +59,7 @@ C_HZ = float(pg.k_to_freq_Hz(1.0))
 K_PIVOT_MPC = 0.05
 
 
-class PoltergeistTemplate(Template_Omega_gw):
+class FiniteTransitionTemplate(Template_Omega_gw):
     """Omega_GW h^2 today for a finite-duration eMD -> RD transition.
 
     Parameters
@@ -73,8 +73,8 @@ class PoltergeistTemplate(Template_Omega_gw):
         Central-difference step, *absolute* in the log10 parameters (so 0.01
         means 1% in ln-space, i.e. ~2.3% in the parameter itself).
     kernel_kwargs : dict
-        Resolution knobs forwarded to `PoltergeistKernel`. The defaults here
-        match the tightened settings in SIGWAY's `poltergeist_pipeline.ipynb`
+        Resolution knobs forwarded to `FiniteTransitionKernel`. The defaults here
+        match the tightened settings in SIGWAY's `finite_transition_pipeline.ipynb`
         (``transfer_rtol=3e-4``), not the looser library defaults.
     integrator_kwargs : dict
         Grid knobs forwarded to `GaussLegendreIntegrator`.
@@ -90,7 +90,7 @@ class PoltergeistTemplate(Template_Omega_gw):
         verbose=False,
         **kwargs,
     ):
-        self._model = "poltergeist_sigw"
+        self._model = "finite_transition_sigway"
         self._model_label = "SIGW (gradual eMD$\\to$RD)"
         self.parameterNames = {
             "log_A_s": r"$\log_{10} A_s$",
@@ -112,7 +112,7 @@ class PoltergeistTemplate(Template_Omega_gw):
             verbose=False,
         )
         kk.update(kernel_kwargs or {})
-        self._kernel = PoltergeistKernel(**kk)
+        self._kernel = FiniteTransitionKernel(**kk)
 
         ik = dict(n_s=5, n_t_pole=30, n_t_far=10)
         ik.update(integrator_kwargs or {})
