@@ -104,7 +104,7 @@ class RadiationKernel(Kernel):
     `t_singular`.
 
     The default normalisation preset ``'RD'`` gives $\Omega_{\rm GW} h^2$ in
-    terms of today's radiation density via $c_g\,\Omega_{r,0}/12$.
+    terms of today's radiation density via $c_g\,\Omega_{r,0}/6$.
 
     Parameters
     ----------

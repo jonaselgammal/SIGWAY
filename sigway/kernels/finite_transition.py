@@ -127,7 +127,7 @@ class FiniteTransitionKernel(Kernel):
         return jnp.asarray(res["I2"]).reshape(shape)
 
     def norm(self, k, beta_tilde, T_R):
-        """Omega_GW prefactor (1/12)(k_tilde/H_f)^2 [* present-day transfer].
+        """Omega_GW prefactor (1/6)(k_tilde/H_f)^2 [* present-day transfer].
 
         Uses H_f from the most recent overline_Isq (the batch eta_f), which
         OmegaGW.__call__ always evaluates before norm. Falls back to the
@@ -136,7 +136,7 @@ class FiniteTransitionKernel(Kernel):
         pr = self._prepare(beta_tilde, T_R)
         H_f = self._last_H_f if self._last_H_f is not None else pr["H_f"]
         kt = self._k_tilde(k, pr["eta_R"])
-        base = (1.0 / 12.0) * (kt / H_f) ** 2
+        base = (1.0 / 6.0) * (kt / H_f) ** 2
         if self.present_day:
             base = base * pr["present_day_factor"]
         return base

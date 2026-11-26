@@ -61,7 +61,7 @@ class PureMDKernel(Kernel):
     instead.  It is provided for reference and cross-checks.
 
     The default normalisation preset ``'CT'`` gives the dimensionless ratio
-    $\Omega_{\rm GW} / \Omega_r$ via the prefactor $1/12$.
+    $\Omega_{\rm GW} / \Omega_r$ via the prefactor $1/6$.
 
     Parameters
     ----------

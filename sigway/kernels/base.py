@@ -25,13 +25,13 @@ from sigway.constants import (
 
 jax.config.update("jax_enable_x64", True)
 
-# Normalisation presets: the full Omega_GW prefactor (folding in the factor of 2
-# that the legacy integrator applied separately). "RD" is today's astrophysical
-# value c_g * Omega_r,0 / 12; "CT"/"bare" is the dimensionless 1/12.
+# Normalisation presets: the Omega_GW prefactor in front of the (s, t)
+# integral of polynomial * I^2 * P_zeta * P_zeta. "RD" is today's value
+# c_g * Omega_r,0 / 6; "CT"/"bare" is the dimensionless 1/6.
 NORM_PRESETS = {
-    "RD": SM_CG_factor / 12.0 * Omega_radiation_h2_today,
-    "CT": 1.0 / 12.0,
-    "bare": 1.0 / 12.0,
+    "RD": SM_CG_factor / 6.0 * Omega_radiation_h2_today,
+    "CT": 1.0 / 6.0,
+    "bare": 1.0 / 6.0,
 }
 
 
@@ -111,14 +111,14 @@ def get_v(t, s):
 
 @jit
 def polynomial(t, s):
-    r"""Geometric projection factor for tensor-mode sourcing
-    (Eq. (4.20) of 2501.11320).
+    r"""Geometric projection factor $\mathcal{G}$ for tensor-mode sourcing.
 
     This $k$-independent factor arises from contracting the GW polarisation
-    tensor with the stress-energy quadrupole of the two scalar modes.  In terms
+    tensor with the stress-energy quadrupole of the two scalar modes,
+    $\mathcal{G}(u, v) = [(4v^2 - (1 + v^2 - u^2)^2) / (4uv)]^2$. In terms
     of the integration variables $(t, s)$ it reads
 
-    $$2\left[\frac{t(2+t)(s^2-1)}{(1-s+t)(1+s+t)}\right]^2.$$
+    $$\left[\frac{t(2+t)(s^2-1)}{(1-s+t)(1+s+t)}\right]^2.$$
 
     It vanishes when $s = \pm 1$ (i.e. $u = 0$ or $v = 0$, collinear
     configuration), and is largest near $u \approx v \approx 1/\sqrt{3}$
@@ -141,7 +141,7 @@ def polynomial(t, s):
     numerator = t * (2.0 + t) * (s**2 - 1.0)
     denominator = (1.0 - s + t) * (1.0 + s + t)
 
-    return 2.0 * (numerator / denominator) ** 2
+    return (numerator / denominator) ** 2
 
 
 class Kernel:
@@ -175,8 +175,8 @@ class Kernel:
         A string must be one of the preset keys (``'RD'``, ``'CT'``,
         ``'bare'``); a float is used as a constant; a callable must accept a
         wave-number array $k$ and return the prefactor.  The ``'RD'`` preset
-        gives today's astrophysical value $c_g\,\Omega_{r,0}/12$; ``'CT'``
-        and ``'bare'`` give the dimensionless $1/12$.  Defaults to the
+        gives today's astrophysical value $c_g\,\Omega_{r,0}/6$; ``'CT'``
+        and ``'bare'`` give the dimensionless $1/6$.  Defaults to the
         subclass ``_default_norm``.
 
     Attributes
@@ -222,9 +222,9 @@ class Kernel:
     def norm(self, k, *kparams):
         r"""Return the $\Omega_{\rm GW}$ overall prefactor evaluated at $k$.
 
-        For the ``'RD'`` preset this equals $c_g\,\Omega_{r,0}/12$, giving
+        For the ``'RD'`` preset this equals $c_g\,\Omega_{r,0}/6$, giving
         $\Omega_{\rm GW} h^2$ directly in today's radiation background.  For
-        ``'CT'`` / ``'bare'`` the prefactor is $1/12$, yielding a
+        ``'CT'`` / ``'bare'`` the prefactor is $1/6$, yielding a
         dimensionless result normalised to the radiation density.
 
         ``kparams`` are the kernel parameters; the presets ignore them, a

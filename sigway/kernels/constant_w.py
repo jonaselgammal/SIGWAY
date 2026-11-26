@@ -75,7 +75,7 @@ class ConstantWKernel(Kernel):
     $\overline{I^2}$ is independent of $k$, but $\Omega_{\rm GW}$ is not: it
     carries a factor $(k/k_{\rm ref})^{-2b}$, which is applied in `norm`. With
     the default 'RD' preset the prefactor is
-    $c_g \Omega_{r,0} h^2 / 12 \times (k/k_{\rm ref})^{-2b}$.
+    $c_g \Omega_{r,0} h^2 / 6 \times (k/k_{\rm ref})^{-2b}$.
 
     The `norm` argument sets the units prefactor, as for any other kernel, and
     the $k$-dependent factor multiplies whatever it returns. Override the

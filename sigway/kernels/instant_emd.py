@@ -149,7 +149,7 @@ class InstantEMDKernel(Kernel):
     domain clipping is handled by the integrator.
 
     The default normalisation preset ``'CT'`` gives the dimensionless ratio
-    $\Omega_{\rm GW} / \Omega_r$ via the prefactor $1/12$.
+    $\Omega_{\rm GW} / \Omega_r$ via the prefactor $1/6$.
 
     Parameters
     ----------

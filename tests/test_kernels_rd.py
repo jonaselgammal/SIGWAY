@@ -49,7 +49,7 @@ def test_radiation_kernel_class():
     assert kern.k_dependent is False
     assert kern.param_names == ()
     assert np.allclose(kern.t_singular(), (np.sqrt(3.0) - 1.0,))
-    assert np.isclose(kern.norm(1.0), 0.39 * 4.2e-5 / 12.0, rtol=1e-12)
+    assert np.isclose(kern.norm(1.0), 0.39 * 4.2e-5 / 6.0, rtol=1e-12)
 
 
 def test_instant_emd_kernel_class():
@@ -69,12 +69,12 @@ def test_instant_emd_kernel_class():
     assert kern.k_dependent is True
     assert kern.param_names == ("etaR",)
     assert np.allclose(kern.t_singular(2000.0), (np.sqrt(3.0) - 1.0,))
-    assert np.isclose(kern.norm(1.0), 1.0 / 12.0)  # bare/CT default
+    assert np.isclose(kern.norm(1.0), 1.0 / 6.0)  # bare/CT default
 
 
 def test_kernel_norm_override_and_error():
     """norm is overridable; an unknown preset raises a clear error."""
-    assert np.isclose(RadiationKernel(norm="bare").norm(1.0), 1.0 / 12.0)
+    assert np.isclose(RadiationKernel(norm="bare").norm(1.0), 1.0 / 6.0)
     assert np.isclose(RadiationKernel(norm=2.5).norm(1.0), 2.5)
     with pytest.raises(ValueError, match="Unknown norm preset"):
         RadiationKernel(norm="nope")
@@ -94,4 +94,4 @@ def test_pure_md_kernel_class():
     assert kern.param_names == ()
     assert kern.t_singular() == ()
     assert kern.overline_Isq_delta is None
-    assert np.isclose(kern.norm(1.0), 1.0 / 12.0)  # CT default
+    assert np.isclose(kern.norm(1.0), 1.0 / 6.0)  # CT default
