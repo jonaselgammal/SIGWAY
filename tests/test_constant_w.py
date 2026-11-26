@@ -32,9 +32,9 @@ from sigway.kernels import (  # noqa: E402
     I_sq_RD,
     get_u,
     get_v,
-    gamma_jax,
 )
 from sigway.special import (  # noqa: E402
+    gamma_jax,
     PplusP_jax,
     QplusQ_jax,
     QLplusQL_jax,
@@ -148,8 +148,7 @@ def _lognormal_model(kernel, f=None):
         kernel,
         s=jnp.array(cfg["s"]),
         t=t,
-        f=jnp.array(cfg["f"]) if f is None else f,
-        upsample=True,
+        interp_grid=jnp.array(cfg["f"]) if f is None else f,
     )
     return model, cfg
 

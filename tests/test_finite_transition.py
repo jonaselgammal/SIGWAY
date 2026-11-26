@@ -59,7 +59,7 @@ def _build(beta, present_day=False, n_pts=20, T_R=None):
     # cutoff in kvec = 2*pi*f units
     k_max_kvec = K_MAX_T * 2.0 * np.pi * C_HZ / eta_R
     integ = GaussLegendreIntegrator(k_max=k_max_kvec)
-    model = OmegaGW(pert, ker, integrator=integ, f=jnp.asarray(f))
+    model = OmegaGW(pert, ker, integrator=integ)
     return model, ker, T_R, k_tilde, jnp.asarray(f)
 
 
@@ -126,7 +126,7 @@ def test_gl_beats_simpson():
 
     pert = AnalyticPerturbations(_pz_factory(eta_R), ("A_s",))
     model_simp = OmegaGW(pert, FiniteTransitionKernel(), s=jnp.linspace(0, 1, 41),
-                         t=t_grid, f=f)
+                         t=t_grid)
     ref = np.asarray(
         pg.compute_spectrum(beta, k_tilde, k_max_tilde=K_MAX_T, A_s=A_S,
                             n_s=N_S, k_pivot_tilde=K_PIV)["OmegaGW_etac"]
