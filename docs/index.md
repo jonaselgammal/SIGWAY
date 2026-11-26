@@ -36,12 +36,15 @@ The whole pipeline is written in [JAX](https://jax.readthedocs.io): every model 
   $\mathcal{P}_\zeta$ as free amplitudes in $k$-bins — a template-free way to fit or
   forecast the spectrum, exposing the same `parameter_names` / `jacobian` interface as
   everything else.
-- **Different cosmological eras.** Switch the source era by swapping the kernel:
-  `RadiationKernel` (radiation domination) or `InstantEMDKernel` (an early
-  matter-dominated era ending in a sudden transition to radiation).
+- **Different thermal histories.** Switch the source era by swapping the kernel:
+  radiation domination, a constant equation of state $w$, or an early matter-dominated
+  era ending in a sudden or a gradual transition to radiation. See
+  [Thermal histories](theory/thermal_histories.md).
 - **Built for inference.** Models are `jit`-compiled and differentiable: one ordered
   parameter vector plus a `.jacobian` (forward-mode autodiff, with finite differences
-  for non-smooth knobs such as a source cutoff) gives Fisher forecasts directly.
+  for non-smooth knobs such as a source cutoff) gives Fisher forecasts directly. The
+  integrators split the $(s,t)$ integral at the kernel's singular points and move their
+  nodes with them, so derivatives stay right when a resonance moves with a parameter.
 - **Composable & extensible.** `OmegaGW` simply composes a *perturbations* object, a
   *kernel* and an *integrator* — each a small base class you can subclass to add new
   physics or a new quadrature.

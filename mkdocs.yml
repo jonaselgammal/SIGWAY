@@ -81,7 +81,11 @@ nav:
       - Installation: getting-started/installation.md
       - Simple example: examples/simple_example.md
       - Components tour: examples/advanced_example.md
-  - Theory & modelling: theory/index.md
+      - Constant equation of state: examples/constant_w.md
+      - Gradual reheating: examples/finite_transition.md
+  - Theory & modelling:
+      - Overview: theory/index.md
+      - Thermal histories: theory/thermal_histories.md
   - API reference:
       - Overview: api/index.md
       - Spectrum (OmegaGW): api/spectrum.md

@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 # Local imports
 from sigway.spectrum import OmegaGW
 from sigway.integrators import GaussLegendreIntegrator
-from sigway.kernels import RadiationKernel, InstantEMDKernel
+from sigway.kernels import RadiationKernel, InstantEMDKernel, ConstantWKernel
 from sigway.perturbations import AnalyticPerturbations
 from sigway.single_field import SingleFieldPerturbations
 from sigway.binned_pzeta import Binned_P_zeta
@@ -200,4 +200,73 @@ def plot_sens(ax):
 
 
 render(plot_sens, "adv_sensitivity")
+
+# ---- constant w ----
+w_model = OmegaGW(
+    AnalyticPerturbations(pzeta_lognormal, ("logAs", "logDelta", "logks")),
+    ConstantWKernel(k_ref=10.0 ** params[2]),
+)
+f_w = jnp.geomspace(1e-5, 2e-2, 300)
+w_values = (0.15, 1.0 / 3.0, 0.7)
+
+
+def plot_w(ax):
+    for w in w_values:
+        ax.loglog(f_w, w_model(f_w, *params, w), label=f"$w = {w:.2g}$")
+    ax.set_xlabel("$f$ [Hz]")
+    ax.set_ylabel(r"$\Omega_{\mathrm{GW}}\,h^2$")
+    ax.legend(frameon=False)
+
+
+render(plot_w, "constw_spectra")
+
+w_grid = jnp.linspace(0.1, 0.9, 81)
+f_one = jnp.array([1e-3])
+omega_w = jax.vmap(lambda w: w_model(f_one, *params, w)[0])(w_grid)
+domega_w = jax.vmap(jax.grad(lambda w: w_model(f_one, *params, w)[0]))(w_grid)
+
+
+def plot_dw(ax):
+    ax.plot(w_grid, domega_w / omega_w)
+    ax.axvline(1.0 / 3.0, lw=0.6, color="#8a8fa3")
+    ax.set_xlabel("$w$")
+    ax.set_ylabel(r"$\partial \ln \Omega_{\mathrm{GW}} / \partial w$ at 1 mHz")
+
+
+render(plot_dw, "constw_dw")
+
+# ---- finite transition (needs the SIGWKernels extension) ----
+try:
+    import sigw_kernels
+except ImportError:
+    print("sigw_kernels not installed; skipping the finite-transition figure")
+else:
+    from sigway.kernels import FiniteTransitionKernel
+
+    T_R, k_max_t, k_piv_t = 1e2, 450.0, 5.82e-11
+    eta_R = sigw_kernels.T_R_to_eta_R(T_R)
+    C_Hz = sigw_kernels.k_to_freq_Hz(1.0)
+
+    def pzeta_cut(k, A_s):
+        kt = k * eta_R / (2.0 * jnp.pi * C_Hz)
+        return jnp.where(kt <= k_max_t, A_s * (kt / k_piv_t) ** (-0.03), 0.0)
+
+    ft_model = OmegaGW(
+        AnalyticPerturbations(pzeta_cut, ("A_s",)),
+        FiniteTransitionKernel(transfer_rtol=3e-4),
+        GaussLegendreIntegrator(
+            k_max=k_max_t * 2.0 * jnp.pi * C_Hz / eta_R, n_near=30, n_far=10
+        ),
+    )
+    f_ft = jnp.geomspace(1e-5, 0.999 * 2 * k_max_t * C_Hz / eta_R, 120)
+    ft_curves = {b: ft_model(f_ft, 2.1e-9, b, T_R) for b in (100.0, 500.0)}
+
+    def plot_ft(ax):
+        for beta, om in ft_curves.items():
+            ax.loglog(f_ft, om, label=rf"$\tilde\beta = {beta:g}$")
+        ax.set_xlabel("$f$ [Hz]")
+        ax.set_ylabel(r"$\Omega_{\mathrm{GW}}\,h^2$")
+        ax.legend(frameon=False)
+
+    render(plot_ft, "finite_transition")
 print("done")

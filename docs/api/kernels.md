@@ -2,7 +2,8 @@
 
 The **kernel** is the time-integrated transfer function $\overline{I^2}$ — how efficiently
 a scalar configuration sources gravitational waves in a given expansion era. Swap the
-kernel to change the cosmology.
+kernel to change the cosmology. What each kernel assumes is on
+[Thermal histories](../theory/thermal_histories.md), including how to write your own.
 
 ## Kernel classes
 
@@ -18,9 +19,21 @@ kernel to change the cosmology.
     options:
       heading_level: 4
 
-### Early matter domination
+### Constant equation of state
+
+::: sigway.kernels.ConstantWKernel
+    options:
+      heading_level: 4
+
+### Early matter domination, sudden reheating
 
 ::: sigway.kernels.InstantEMDKernel
+    options:
+      heading_level: 4
+
+### Early matter domination, gradual reheating
+
+::: sigway.kernels.FiniteTransitionKernel
     options:
       heading_level: 4
 
@@ -72,5 +85,8 @@ The closed-form transfer functions each kernel evaluates.
     options:
       heading_level: 4
 ::: sigway.kernels.I_sq_IRD_res
+    options:
+      heading_level: 4
+::: sigway.kernels.I_sq_w
     options:
       heading_level: 4

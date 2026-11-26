@@ -10,6 +10,6 @@ composable — see [Theory & modelling](../theory/index.md) for how the pieces f
 | [`sigway.perturbations`](perturbations.md) | the curvature spectrum $\mathcal{P}_\zeta(k)$: analytic + base class |
 | [`sigway.single_field`](single_field.md) | `SingleFieldPerturbations` — inflation via Mukhanov–Sasaki |
 | [`sigway.kernels`](kernels.md) | source-era transfer functions + their helper cores |
-| [`sigway.integrators`](integrators.md) | the $(s,t)$ Simpson quadrature |
+| [`sigway.integrators`](integrators.md) | the $(s,t)$ quadrature: Simpson, Gauss-Legendre, your own grid |
 | [`sigway.binned_pzeta`](binned_pzeta.md) | `Binned_P_zeta` — model-independent reconstruction |
 | [`sigway.utils`](utils.md) | numerical + unit-conversion helpers |

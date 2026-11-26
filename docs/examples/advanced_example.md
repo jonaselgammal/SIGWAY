@@ -14,7 +14,10 @@ jax.config.update("jax_enable_x64", True)
 import jax.numpy as jnp
 
 from sigway.spectrum import OmegaGW
-from sigway.kernels import RadiationKernel, InstantEMDKernel
+from sigway.kernels import RadiationKernel, InstantEMDKernel, ConstantWKernel
+from sigway.integrators import (
+    SimpsonIntegrator, GaussLegendreIntegrator, GridIntegrator,
+)
 from sigway.perturbations import AnalyticPerturbations
 from sigway.single_field import SingleFieldPerturbations
 from sigway.binned_pzeta import Binned_P_zeta
@@ -88,24 +91,28 @@ Swapping the kernel changes the cosmology:
 
 - **`RadiationKernel`** — radiation domination; $k$-independent (the
   [simple example](simple_example.md)).
+- **`ConstantWKernel`** — an era with constant equation of state $w$; contributes the
+  parameter `w` ([example](constant_w.md)).
 - **`InstantEMDKernel`** — an **early matter-dominated** era ending in a sudden transition
   to radiation; $k$-dependent and contributing one parameter, the transition time `etaR`.
+- **`FiniteTransitionKernel`** — the same with a transition of finite duration, computed
+  by the SIGWKernels C++ extension ([example](finite_transition.md)).
 
-Here the source is flat with a sharp cutoff at `kmax`:
+What each assumes is on [Thermal histories](../theory/thermal_histories.md). Here the
+source is flat with a sharp cutoff at `kmax`, so the integrand stops on a line in $(s,t)$;
+`GaussLegendreIntegrator(k_max=...)` integrates exactly that domain. `k_max` may be a
+callable of the parameters:
 
 ```python
 def pzeta_flat_cutoff(k, As, kmax):
     return jnp.heaviside(kmax - k, 1.0) * As
-
-def t_emd(k, As, kmax, etaR):           # range must reach the cutoff
-    return jnp.geomspace(1e-10 * jnp.ones_like(k), 2 * kmax / k, 100)
 
 emd_source = AnalyticPerturbations(
     pzeta_flat_cutoff, ("As", "kmax"), nonsmooth_params=("kmax",)
 )
 emd_model = OmegaGW(
     emd_source, InstantEMDKernel(),
-    s=jnp.linspace(0.0, 1.0, 100), t=t_emd,
+    GaussLegendreIntegrator(k_max=lambda k, As, kmax, etaR: kmax),
 )
 emd_model.parameter_names               # ('As', 'kmax', 'etaR')
 
@@ -118,26 +125,45 @@ omega_emd = emd_model(f_emd, As=2.1e-9, kmax=0.06, etaR=2000.0)
 
 ## 3. Integrators — the $(s,t)$ quadrature
 
-The integrator owns the numerical method. The default is `SimpsonIntegrator(s, t)` —
-fixed-grid Simpson quadrature over the two internal momenta; passing `s=` and `t=` to
-`OmegaGW` builds one for you. Two practical points:
+The integrator owns the numerical method; all three share one weighted sum and trace under
+`jit`.
 
-- **Grid spacing matters more than point count.** The integrand has a sharp feature near
-  $t\lesssim1$ and a long tail above; *linear below 1, geometric above* captures both, while
-  pure log-spacing at the same count can leave the integral ~10 % high.
-- **The grid can depend on $k$ and the parameters** — pass a callable `t(k, *theta)` (like
-  `t_emd` above) so the range adapts to the source:
+- **`SimpsonIntegrator(n_s, n_near, n_far, t_max)`**, the default. It places its own nodes:
+  every kernel declares where it is not smooth in $t$ (`kernel.t_singular`, e.g. the
+  resonance at $t=\sqrt3-1$), and the integrator splits there and clusters its nodes
+  toward each point. When that point moves with a parameter (constant $w$), the nodes move
+  with it, so the spectrum stays smooth and differentiable.
+- **`GaussLegendreIntegrator(k_max, n_s, n_near, n_far)`** does the same with
+  Gauss-Legendre nodes and integrates the exact domain of a source with a cutoff, as in
+  the eMD example above.
+- **`GridIntegrator(s, t)`** uses grids you supply, for convergence studies or integrands
+  whose features the integrator cannot know about. `t` may be a callable `t(k, *theta)` so
+  its range follows the source:
 
 ```python
+def pzeta_lognormal(k, logAs, logDelta, logks):
+    As, Delta, ks = 10.0**logAs, 10.0**logDelta, 10.0**logks
+    return As / (jnp.sqrt(2 * jnp.pi) * Delta) * jnp.exp(
+        -0.5 / Delta**2 * jnp.log(k / ks) ** 2
+    )
+
 def t_adaptive(k, logAs, logDelta, logks):
     ks = 10.0**logks
     upper = jnp.exp(4 * 10.0**logDelta) * (2 * ks / k)
-    lo = jnp.linspace(1e-5, 0.999, 200) * jnp.ones_like(k)
+    lo = jnp.linspace(1e-5, 0.999, 200)[:, None] * jnp.ones_like(k)
     hi = jnp.geomspace(jnp.ones_like(k), upper, 600)
     return jnp.concatenate([lo, hi], axis=0)
+
+custom = OmegaGW(
+    AnalyticPerturbations(pzeta_lognormal, ("logAs", "logDelta", "logks")),
+    RadiationKernel(),
+    GridIntegrator(jnp.linspace(0.0, 1.0, 10), t_adaptive),
+)
 ```
 
-To use a different scheme entirely, subclass `Integrator` and pass it as `integrator=`.
+A grid of your own is not split at the kernel's singular points; if one moves with a
+parameter, build the grid around `kernel.t_singular(...)` in the callable. To use a
+different scheme entirely, subclass `Integrator` and implement `nodes`.
 
 ## 4. The shared inference interface
 

@@ -47,22 +47,17 @@ pzeta = pzeta_lognormal(k, *params)
 
 ## 2. Build the model
 
-Wrap the callable in `AnalyticPerturbations` (with its parameter names), choose the
-**radiation-domination** kernel, and pass two integration grids: `s` $\in[0,1]$ (the
-angular internal momentum) and `t` (the radial one — *linear* below 1, *geometric* above
-it captures both the resonance and the tail).
+Wrap the callable in `AnalyticPerturbations` (with its parameter names) and choose the
+**radiation-domination** kernel. The $(s,t)$ integral is done by the default
+`SimpsonIntegrator`, which places its own nodes and splits $t$ at the kernel's resonance;
+the [components tour](advanced_example.md#3-integrators-the-st-quadrature) shows the
+other integrators.
 
 ```python
-s = jnp.linspace(0.0, 1.0, 10)
-t = jnp.concatenate([
-    jnp.linspace(1e-5, 0.999, 200),
-    jnp.geomspace(1.0, 1e3, 800),
-])
-
 perts = AnalyticPerturbations(
     pzeta_lognormal, ("logAs", "logDelta", "logks")
 )
-model = OmegaGW(perts, RadiationKernel(), s=s, t=t)
+model = OmegaGW(perts, RadiationKernel())
 
 model.parameter_names        # ('logAs', 'logDelta', 'logks')
 ```
