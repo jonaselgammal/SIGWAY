@@ -43,7 +43,7 @@ pip install -e .
 $\Omega_{\mathrm{GW}}(f)$ is computed by composing three pieces — a **power
 spectrum** $\mathcal{P}_\zeta$ (`sigway.perturbations`), a **kernel** (the
 transfer function, `sigway.kernels`) and an **integrator** (the numerical
-method, `sigway.integrators`, default Simpson) — into an `OmegaGW` model
+method, `sigway.integrators`) — into an `OmegaGW` model
 (`sigway.spectrum`):
 
 ```python
@@ -60,9 +60,7 @@ f = jnp.geomspace(1e-5, 1e-1, 200)
 model = OmegaGW(
     AnalyticPerturbations(pzeta, ("logA", "logks")),
     RadiationKernel(),                     # carries the RD normalisation
-    s=jnp.linspace(0.0, 1.0, 10),
-    t=jnp.geomspace(1e-5, 1e3, 800),       # array (shared over k) or t(k, *theta)
-)
+)                                          # default integrator: SimpsonIntegrator()
 
 omega = model(f, -2.0, -2.0)               # theta in model.parameter_names order
 ```
@@ -77,14 +75,19 @@ fisher_jac = model.jacobian(f, [-2.0, -2.0])   # d Omega_GW / d theta (jax.jacfw
 
 Swap in other physics by changing a component:
 
-- **Early matter domination:** `from sigway.kernels import InstantEMDKernel`
-  (its source cutoff `kmax` is a `ScalarPerturbations` parameter).
-- **Mukhanov–Sasaki** $\mathcal{P}_\zeta$: wrap a
-  `sigway.ms_solver.SingleFieldSolver` in
-  `sigway.perturbations.SingleFieldPerturbations`.
+- **Thermal history:** `ConstantWKernel` (constant equation of state $w$),
+  `InstantEMDKernel` (early matter domination with sudden reheating) or
+  `FiniteTransitionKernel` (gradual reheating; needs the
+  [SIGWKernels](https://github.com/ayagh19/SIGWKernels) extension).
+- **Integrator:** `SimpsonIntegrator` (default), `GaussLegendreIntegrator`
+  (exact domain of a source with a cutoff) or `GridIntegrator` (your own
+  $(s,t)$ grids). The automatic ones split the integral at the kernel's
+  singular points, so derivatives stay right when a resonance moves with a
+  parameter.
+- **Mukhanov–Sasaki** $\mathcal{P}_\zeta$:
+  `sigway.single_field.SingleFieldPerturbations`.
 
-> The previous `OmegaGWjax` / `OmegaGWms` classes are **deprecated** (they emit a
-> `DeprecationWarning`); use `OmegaGW` with a kernel and a perturbation instead.
+Upgrading from 1.x: see [CHANGELOG.md](CHANGELOG.md).
 
 ### Dependencies
 

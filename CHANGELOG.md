@@ -1,0 +1,81 @@
+# Changelog
+
+## Unreleased (2.0)
+
+This release breaks the 1.x API. The changes and how to update are below.
+
+### New
+
+- `ConstantWKernel`: GWs induced during an era with constant equation of
+  state $w$, with the $(k/k_{\rm ref})^{-2b}$ factor in its norm. The
+  Legendre-function kernel is evaluated through a Chebyshev interpolant
+  (`sigway.special`), fast, jittable and smooth in $w$.
+- `FiniteTransitionKernel`: early matter domination ending in a transition
+  of finite duration, computed by the
+  [SIGWKernels](https://github.com/ayagh19/SIGWKernels) C++ extension and
+  called through `jax.pure_callback`, so the model traces under `jit`.
+- `GaussLegendreIntegrator`: Gauss-Legendre quadrature on the exact domain
+  of a source with a sharp cutoff, clustered at the kernel's singular points.
+  For one singular point the grid is SIGWKernels's own `build_ts_grid`.
+- `SimpsonIntegrator` now places its own nodes: it splits the $t$ integral at
+  the kernel's singular points and clusters its nodes toward them. When a
+  singular point moves with a parameter (constant $w$), the nodes move with
+  it and the spectrum stays smooth and differentiable.
+- Kernels declare where they are not smooth in $t$ with
+  `t_singular(*params)`, which may depend on the parameters, and a
+  delta-function term with `overline_Isq_delta`.
+- Documentation: a Thermal histories page and examples for constant $w$
+  and gradual reheating.
+- From the public 1.0.x line: `sigway.kernels` is a package with one module
+  per era, physical constants live in `sigway.constants`, the
+  Mukhanov-Sasaki solver is `sigway.single_field.SingleFieldPerturbations`,
+  and `OmegaGW(..., interp_grid=..., interp="linear"|"loglog")` integrates on
+  a coarse grid and interpolates.
+
+### Changed
+
+- `OmegaGW(perturbations, kernel, integrator=None, ...)`: the `s=` and `t=`
+  arguments are gone. Without an integrator the default is
+  `SimpsonIntegrator()`. The 1.x behaviour on your own grids is
+  `GridIntegrator(s, t)`, identical to round-off.
+- `GaussLegendreIntegrator` takes its clustering points from the kernel;
+  `t_pole` is gone, `n_t_pole` / `n_t_far` are `n_near` / `n_far`. It now
+  adds the delta-function term of `InstantEMDKernel`, which it used to drop,
+  and is written in jax (jittable, differentiable in `k_max`).
+- Normalisation follows the paper: `polynomial(t, s)` is the geometric
+  factor $\mathcal G$ without the former factor 2, and the norm presets are
+  $1/6$ (`'CT'`, `'bare'`) and $c_g\,\Omega_{r,0}/6$ (`'RD'`). Spectra are
+  unchanged.
+- `Kernel.resonant_t` and `overline_Isq_resonant` are replaced by
+  `t_singular` and `overline_Isq_delta`; `Kernel.jittable` by
+  `Kernel.differentiable`. `Kernel.norm` takes the kernel parameters,
+  `norm(k, *params)`.
+- `FiniteTransitionKernel` returns $(\tilde k/H_f)^2\,\overline{I^2}$ and its
+  `norm` no longer depends on the last kernel call.
+
+### Removed
+
+- `OmegaGWjax` and `OmegaGWms` (public 1.0.x line). `sigway.ms_solver` is
+  a deprecated shim for `sigway.single_field`.
+- `utils.simpson_uniform`, `utils.simpson_nonuniform` and their helpers;
+  `integrators.simpson_weights_uniform` / `simpson_weights_nonuniform`
+  give the weights.
+- The `sigw-kernels` pip extra: PyPI does not accept dependencies given as
+  a git URL. Install SIGWKernels from its repository, see the installation
+  page.
+
+### Updating from 1.x
+
+| 1.x | 2.0 |
+|---|---|
+| `OmegaGW(P, K, s=s, t=t)` | `OmegaGW(P, K, GridIntegrator(s, t))`, or `OmegaGW(P, K)` for automatic nodes |
+| `SimpsonIntegrator(s, t)` | `GridIntegrator(s, t)` |
+| `GaussLegendreIntegrator(k_max, n_t_pole=..., n_t_far=...)` | `GaussLegendreIntegrator(k_max, n_near=..., n_far=...)` |
+| `PoltergeistKernel` / `poltergeist_cpp` | `FiniteTransitionKernel` / `sigw_kernels` |
+| `kernel.resonant_t` | `kernel.t_singular(*params)` |
+| a custom `norm` of $1/12$ | $1/6$, since `polynomial` lost its factor 2 |
+| `OmegaGW(..., f=f, upsample=True)` | `OmegaGW(..., interp_grid=f)` |
+
+## 1.0.1 and earlier
+
+See the releases on GitHub.
