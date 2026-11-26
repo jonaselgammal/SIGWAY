@@ -23,10 +23,7 @@ pg = pytest.importorskip("sigw_kernels")
 from sigway.kernels import FiniteTransitionKernel  # noqa: E402
 from sigway.perturbations import AnalyticPerturbations  # noqa: E402
 from sigway.spectrum import OmegaGW  # noqa: E402
-from sigway.integrators import (  # noqa: E402
-    GaussLegendreIntegrator,
-    _ts_gl_grid,
-)
+from sigway.integrators import GaussLegendreIntegrator  # noqa: E402
 
 K_MAX_T = 450.0
 A_S, N_S, K_PIV = 2.1e-9, 0.97, 5.82e-11
@@ -65,17 +62,19 @@ def _build(beta, present_day=False, n_pts=20, T_R=None):
 
 
 def test_gl_grid_matches_cpp():
-    """The Python (s,t) GL grid is the C++ build_ts_grid, node for node."""
-    t_pole = 3.0**0.5 - 1.0
-    for k in (6.19, 237.28, 435.69, 700.0):
+    """GaussLegendreIntegrator's (s,t) grid is the C++ build_ts_grid, node
+    for node, in every branch (pole far below, between, and above t_cap)."""
+    ks = jnp.array([6.19, 237.28, 435.69, 700.0])
+    integ = GaussLegendreIntegrator(k_max=K_MAX_T, n_s=5, n_near=40, n_far=20)
+    (s, t, w, _), _ = integ.nodes(FiniteTransitionKernel(), ks, (), (1.0, 1.0))
+    s, t, w = np.broadcast_arrays(*(np.asarray(a) for a in (s, t, w)))
+    for j, k in enumerate(ks):
         g = pg._debug_ts_grid(
-            k, k_max_tilde=K_MAX_T, n_s=5, n_t_pole=40, n_t_far=20
+            float(k), k_max_tilde=K_MAX_T, n_s=5, n_t_pole=40, n_t_far=20
         )
-        t_cap = 2.0 * K_MAX_T / k - 1.0
-        poles = [x for x in (t_pole,) if x < t_cap]
-        s, t, w = _ts_gl_grid(t_cap, True, poles, 5, 40, 20)
-        ours = np.array(sorted(zip(t, s, w)))
-        ref = np.array(sorted(zip(g["t"], g["s"], g["weights"])))
+        real = w[..., j] > 0
+        ours = sorted(zip(t[..., j][real], s[..., j][real], w[..., j][real]))
+        ref = sorted(zip(g["t"], g["s"], g["weights"]))
         np.testing.assert_allclose(ours, ref, rtol=1e-12, atol=1e-15)
 
 

@@ -23,7 +23,7 @@ from sigway.spectrum import OmegaGW  # noqa: E402
 from sigway.integrators import (  # noqa: E402
     GaussLegendreIntegrator,
     SimpsonIntegrator,
-    _quadrature,
+    _integrate,
 )
 from sigway.kernels import (  # noqa: E402
     ConstantWKernel,
@@ -99,6 +99,6 @@ def test_moving_singular_point_does_not_recompile():
         SimpsonIntegrator(),
     )
     model(F, *CFG["params"], 0.3)
-    n = _quadrature._cache_size()
+    n = _integrate._cache_size()
     model(F, *CFG["params"], 0.7)
-    assert _quadrature._cache_size() == n
+    assert _integrate._cache_size() == n

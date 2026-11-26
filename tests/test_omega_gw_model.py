@@ -18,7 +18,7 @@ from sigway.spectrum import OmegaGW  # noqa: E402
 from sigway.integrators import GridIntegrator  # noqa: E402
 from sigway.kernels import RadiationKernel, Kernel  # noqa: E402
 from sigway.perturbations import AnalyticPerturbations  # noqa: E402
-from sigway.integrators import _quadrature  # noqa: E402
+from sigway.integrators import _integrate  # noqa: E402
 
 
 def test_parameter_names_order():
@@ -111,9 +111,9 @@ def test_analytic_path_does_not_retrace():
     """Changing only theta (fixed shapes) reuses the compiled jit core."""
     model, f, p = _fixed_grid_lognormal()
     model(f, *p)  # compile once
-    n = _quadrature._cache_size()
+    n = _integrate._cache_size()
     model(f, p[0] + 0.3, p[1], p[2])  # different theta, same shapes
-    assert _quadrature._cache_size() == n
+    assert _integrate._cache_size() == n
 
 
 def _powerlaw_model(interp_grid=None, interp="linear"):

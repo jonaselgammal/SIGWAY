@@ -194,6 +194,9 @@ class Kernel:
     nonsmooth_params : tuple of str
         Kernel parameters whose gradient requires finite differences rather
         than JAX auto-differentiation.
+    differentiable : bool
+        False for a kernel jax cannot differentiate (a host callback);
+        `OmegaGW.jacobian` then takes every column by finite differences.
     norm_spec : str, float, or callable
         The normalisation specification as passed at construction.
 
@@ -209,9 +212,7 @@ class Kernel:
     # kernel params whose derivative needs finite differences (see
     # ScalarPerturbations.nonsmooth_params); none for the current kernels.
     nonsmooth_params = ()
-    # False for kernels backed by an external (e.g. C++) call; forces the
-    # eager integration path.
-    jittable = True
+    differentiable = True
     _default_norm = "RD"
 
     def __init__(self, norm=None):

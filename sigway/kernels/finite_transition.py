@@ -5,42 +5,52 @@ backed by the SIGWKernels C++ extension (``sigw_kernels``).
 """
 
 import numpy as np
+import jax
 import jax.numpy as jnp
 
 from sigway.constants import RD_SOUND_SPEED
-from sigway.kernels.base import Kernel, get_u, get_v
+from sigway.kernels.base import Kernel
 
 
 class FiniteTransitionKernel(Kernel):
-    """Finite early-matter-domination -> radiation transition kernel.
+    r"""Finite early-matter-domination → radiation transition kernel.
 
-    Backed by the SIGWKernels C++ extension (``sigw_kernels``): the kernel
-    value comes from solving the background, the scalar perturbations and the
-    tensor Green's function, so it is **not** jit-able (runs on the eager
-    integrator path) and **not** autodiff-able (gradients via finite
-    differences). SIGWAY owns the (s, t) integral and P_zeta; this class returns
-    only the per-node oscillation-averaged kernel I^2.
+    The kernel value comes from the SIGWKernels C++ extension
+    (``sigw_kernels``), which solves the background, the scalar perturbations
+    and the tensor Green's function through a transition of finite duration.
+    SIGWAY owns the $(s, t)$ integral and $\mathcal{P}_\zeta$; this class
+    returns the kernel on the nodes it is given.
 
-    The C++ core runs in dimensionless "tilde" units, but ``OmegaGW`` is called
-    with the **physical GW frequency f in Hz** (the SIGWAY convention, via
-    ``k = 2*pi*f``). The kernel converts internally to the dimensionless
-    ``k_tilde`` using SIGWKernels's exact frequency map:
-    ``k_tilde = k_phys * eta_R`` with ``k_phys = f / k_to_freq_Hz(1 Mpc^-1)``,
-    i.e. ``k_tilde = k * eta_R / (2*pi * C_Hz)``. Free parameters:
+    The call goes to the host through ``jax.pure_callback``, so the kernel
+    traces under ``jit`` but has no derivative: `OmegaGW.jacobian` takes every
+    column by finite differences.
 
-    * ``beta_tilde`` -- transition sharpness (the sole shape parameter; the
-      derived eta_Gamma/Gamma_max are handled inside the C++ calibration);
-    * ``T_R`` -- reheating temperature [GeV] -> eta_R, the frequency-axis scale.
+    ``OmegaGW`` is called with the GW frequency $f$ in Hz ($k = 2\pi f$). The
+    C++ core works in tilde units, $\tilde k = k_\mathrm{phys}\,\eta_R$, with
+    $k_\mathrm{phys} = f / $ ``k_to_freq_Hz(1 Mpc^-1)``. Free parameters:
 
-    The source cutoff is NOT a kernel parameter: it is the support of whatever
-    P_zeta the user composes (e.g. a heaviside-cutoff spectrum), as in the
-    instant-eMD case.
+    * ``beta_tilde``: transition sharpness;
+    * ``T_R``: reheating temperature in GeV, which sets $\eta_R$ and so the
+      frequency scale.
+
+    The source cutoff is not a kernel parameter: it is the support of the
+    $\mathcal{P}_\zeta$ you compose (use
+    [GaussLegendreIntegrator][sigway.integrators.GaussLegendreIntegrator]
+    with ``k_max`` for a sharp one).
+
+    Parameters
+    ----------
+    present_day : bool
+        Multiply by the transfer to today, giving $\Omega_{\rm GW} h^2$.
+    transfer_rtol, max_transfer_nodes, bg_n_points : float, int, int
+        Resolution of the C++ scalar transfer table and background solve.
+    verbose : bool
+        Let the C++ core print its node counts.
     """
 
     k_dependent = True
-    jittable = False
+    differentiable = False
     param_names = ("beta_tilde", "T_R")
-    # the C++ kernel is opaque to jax -> every parameter uses finite differences
     nonsmooth_params = ("beta_tilde", "T_R")
 
     def __init__(
@@ -51,92 +61,105 @@ class FiniteTransitionKernel(Kernel):
         bg_n_points=40000,
         verbose=False,
     ):
-        # norm is parameter-dependent (see norm()); the base spec is unused.
         super().__init__(norm=1.0)
         try:
-            import sigw_kernels as _pg
+            import sigw_kernels
         except ImportError as exc:  # pragma: no cover - optional dependency
             raise ImportError(
-                "FiniteTransitionKernel requires the optional SIGWKernels "
-                "extension 'sigw_kernels', which is not installed. See "
-                "https://github.com/ayagh19/SIGWKernels for build "
-                "instructions."
+                "FiniteTransitionKernel requires the SIGWKernels extension "
+                "'sigw_kernels'. See https://github.com/ayagh19/SIGWKernels "
+                "for build instructions."
             ) from exc
-        self._pg = _pg
+        self._sk = sigw_kernels
         self.present_day = present_day
-        # resolution knobs forwarded to compute_kernel_grid (mutable: set them
-        # on the instance for a convergence study). Grid knobs (n_s, n_t_pole,
-        # n_t_far) live on GaussLegendreIntegrator.
         self.transfer_rtol = transfer_rtol
         self.max_transfer_nodes = max_transfer_nodes
         self.bg_n_points = bg_n_points
         self.verbose = verbose
-        # Hz per Mpc^-1 (k_to_freq_Hz is linear); used to map SIGWAY's
-        # f [Hz] -> k_phys [Mpc^-1] -> k_tilde.
-        self._C_Hz = float(self._pg.k_to_freq_Hz(1.0))
-        self._cache = {}  # (beta_tilde, T_R) -> prepare_transition dict
-        # H_f from the last compute_kernel_grid call (batch eta_f); norm() must
-        # use it so (k_tilde/H_f)^2 * I^2 stays eta_f-gauge consistent.
-        self._last_H_f = None
+        # Hz per Mpc^-1; k_to_freq_Hz is linear
+        self._C_Hz = float(self._sk.k_to_freq_Hz(1.0))
+        self._prepared = {}
 
     def t_singular(self, beta_tilde, T_R):
         return (1.0 / RD_SOUND_SPEED - 1.0,)
 
     def _prepare(self, beta_tilde, T_R):
-        """Cached scalars (eta_R, H_f, present_day_factor, gamma_R)."""
+        """eta_R, present-day factor and gamma_R for these parameters."""
         key = (float(beta_tilde), float(T_R))
-        if key not in self._cache:
-            self._cache[key] = self._pg.prepare_transition(
-                key[0], key[1], bg_n_points=self.bg_n_points
+        if key not in self._prepared:
+            self._prepared[key] = self._sk.prepare_transition(
+                *key, bg_n_points=self.bg_n_points
             )
-        return self._cache[key]
+        return self._prepared[key]
 
-    def _k_tilde(self, k, eta_R):
-        """SIGWAY k = 2*pi*f [Hz] -> dimensionless k_tilde = k_phys * eta_R."""
-        return jnp.asarray(k) * eta_R / (2.0 * jnp.pi * self._C_Hz)
+    def _kernel_host(self, t, s, k, beta_tilde, T_R):
+        r"""$\overline{I^2}\,(\tilde k / H_f)^2$ on the nodes, in numpy.
 
-    def overline_Isq(self, t, s, k, beta_tilde, T_R):
+        $H_f$ is the conformal Hubble rate at the evaluation time the C++
+        core picks for this batch; $(\tilde k/H_f)^2 \overline{I^2}$ does not
+        depend on that choice, so the factor is applied here and `norm` is
+        free of it.
+        """
         pr = self._prepare(beta_tilde, T_R)
-        u = get_u(t, s)
-        v = get_v(t, s)
-        kt = self._k_tilde(k, pr["eta_R"])  # k_tilde from f [Hz]
-        shape = jnp.broadcast_shapes(jnp.shape(u), jnp.shape(kt))
-        kt_b = jnp.broadcast_to(kt, shape)
-        k1t = jnp.broadcast_to(u * kt, shape)
-        k2t = jnp.broadcast_to(v * kt, shape)
-
-        def _flat(x):
-            # np.asarray(jax array) is read-only; the C++ binding needs a
-            # writable, owning, C-contiguous float64 buffer -> force a copy.
-            return np.array(np.asarray(x).ravel(), dtype=np.float64, copy=True)
-
-        res = self._pg.compute_kernel_grid(
+        shape = np.broadcast_shapes(t.shape, s.shape, k.shape)
+        kt = np.broadcast_to(
+            k * pr["eta_R"] / (2.0 * np.pi * self._C_Hz), shape
+        )
+        u = np.broadcast_to((t + s + 1.0) / 2.0, shape)
+        v = np.broadcast_to((t - s + 1.0) / 2.0, shape)
+        rows = np.stack([kt.ravel(), (u * kt).ravel(), (v * kt).ravel()], 1)
+        # integrators pad with copies of real nodes; solve each triple once
+        _, first, inverse = np.unique(
+            np.ascontiguousarray(rows).view(np.dtype((np.void, 24))).ravel(),
+            return_index=True,
+            return_inverse=True,
+        )
+        kt_u, k1_u, k2_u = (np.array(c) for c in rows[first].T)
+        res = self._sk.compute_kernel_grid(
             float(beta_tilde),
-            _flat(kt_b),
-            _flat(k1t),
-            _flat(k2t),
+            kt_u,
+            k1_u,
+            k2_u,
             gamma_R_tilde=pr["gamma_R_tilde"],
             transfer_rtol=self.transfer_rtol,
             max_transfer_nodes=self.max_transfer_nodes,
             bg_n_points=self.bg_n_points,
             verbose=self.verbose,
         )
-        # H_f comes from the batch eta_f the kernel actually used; cache it for
-        # norm(), which OmegaGW.__call__ invokes right after this.
-        self._last_H_f = float(res["H_f"])
-        return jnp.asarray(res["I2"]).reshape(shape)
+        out = np.asarray(res["I2"]) * (kt_u / float(res["H_f"])) ** 2
+        return out[inverse].reshape(shape)
+
+    def overline_Isq(self, t, s, k, beta_tilde, T_R):
+        shape = jnp.broadcast_shapes(jnp.shape(t), jnp.shape(s), jnp.shape(k))
+        return jax.pure_callback(
+            self._kernel_host,
+            jax.ShapeDtypeStruct(shape, jnp.float64),
+            t,
+            s,
+            k,
+            beta_tilde,
+            T_R,
+            vmap_method="sequential",
+        )
 
     def norm(self, k, beta_tilde, T_R):
-        """Omega_GW prefactor (1/6)(k_tilde/H_f)^2 [* present-day transfer].
+        r"""$1/6$, times the transfer to today if ``present_day``.
 
-        Uses H_f from the most recent overline_Isq (the batch eta_f), which
-        OmegaGW.__call__ always evaluates before norm. Falls back to the
-        prepare() estimate (eta_f = 100*etaR) if called standalone.
+        The $(\tilde k / H_f)^2$ of the $\Omega_{\rm GW}$ prefactor is part of
+        the kernel value, see `overline_Isq`.
         """
-        pr = self._prepare(beta_tilde, T_R)
-        H_f = self._last_H_f if self._last_H_f is not None else pr["H_f"]
-        kt = self._k_tilde(k, pr["eta_R"])
-        base = (1.0 / 6.0) * (kt / H_f) ** 2
-        if self.present_day:
-            base = base * pr["present_day_factor"]
-        return base
+        if not self.present_day:
+            return jnp.full(jnp.shape(k), 1.0 / 6.0)
+
+        def factor(beta_tilde, T_R):
+            pdf = self._prepare(beta_tilde, T_R)["present_day_factor"]
+            return np.float64(pdf)
+
+        pdf = jax.pure_callback(
+            factor,
+            jax.ShapeDtypeStruct((), jnp.float64),
+            beta_tilde,
+            T_R,
+            vmap_method="sequential",
+        )
+        return (1.0 / 6.0) * pdf * jnp.ones(jnp.shape(k))
