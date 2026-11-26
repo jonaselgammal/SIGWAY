@@ -62,20 +62,15 @@ def _reduce(val, seg, n_k):
     return jax.ops.segment_sum(val, seg, num_segments=n_k)
 
 
-def _quadrature_impl(pzeta, kern, kern_delta, bulk, delta, n_k, theta_pz,
-                     theta_k):
+def _quadrature_impl(
+    pzeta, kern, kern_delta, bulk, delta, n_k, theta_pz, theta_k
+):
     s, t, w, k, seg = bulk
     shape = jnp.broadcast_shapes(s.shape, t.shape, w.shape, k.shape)
     u = get_u(t, s)
     v = get_v(t, s)
     pz = pzeta.prepare(_kint(k, u, v), *theta_pz)
-    val = (
-        w
-        * kern(t, s, k, *theta_k)
-        * polynomial(t, s)
-        * pz(k * u)
-        * pz(k * v)
-    )
+    val = w * kern(t, s, k, *theta_k) * polynomial(t, s) * pz(k * u) * pz(k * v)
     out = _reduce(jnp.broadcast_to(val, shape), seg, n_k)
     if delta is not None:
         s, t, w, k, seg = delta
@@ -362,14 +357,17 @@ class SimpsonIntegrator(Integrator):
             for i in range(tau.shape[0]):
                 ti = clip(tau[i] * jnp.ones_like(t_max))
                 if i + 1 < tau.shape[0]:
-                    up = clip(jnp.minimum(2.0 * tau[i],
-                                          0.5 * (tau[i] + tau[i + 1])))
+                    up = clip(
+                        jnp.minimum(2.0 * tau[i], 0.5 * (tau[i] + tau[i + 1]))
+                    )
                 else:
                     up = clip(2.0 * ti)
-                tb, wb = _segment(a, ti, qn[:, None], wn[:, None], "b",
-                                  qn_pos[:, None])
-                ta, wa = _segment(ti, up, qn[:, None], wn[:, None], "a",
-                                  qn_pos[:, None])
+                tb, wb = _segment(
+                    a, ti, qn[:, None], wn[:, None], "b", qn_pos[:, None]
+                )
+                ta, wa = _segment(
+                    ti, up, qn[:, None], wn[:, None], "a", qn_pos[:, None]
+                )
                 parts += [(tb, wb), (ta, wa)]
                 a = up
             parts.append(_segment(a, t_max, qf[:, None], wf[:, None], "geo"))
@@ -501,8 +499,8 @@ class GaussLegendreIntegrator(Integrator):
     cuts across the support edge. Around each singular point $\tau$ in
     ``kernel.t_singular`` the nodes are clustered from both sides by a $q^4$
     map, from the previous point (or 0) below and up to $2\tau$ above; the
-    rest of the domain gets ``n_far`` plain nodes. For a single singular point this is the grid of
-    SIGWKernels's own ``build_ts_grid``.
+    rest of the domain gets ``n_far`` plain nodes. For a single singular
+    point this is the grid of SIGWKernels's own ``build_ts_grid``.
 
     The grid is built per $k$ in numpy and its size depends on $k$ and the
     parameters, so the sum runs eagerly; for jit and gradients use
@@ -537,8 +535,9 @@ class GaussLegendreIntegrator(Integrator):
         kvec_np = np.asarray(kvec, dtype=float)
         cutoff = self.k_max is not None
         if cutoff:
-            k_max = (self.k_max(kvec, *theta) if callable(self.k_max)
-                     else self.k_max)
+            k_max = (
+                self.k_max(kvec, *theta) if callable(self.k_max) else self.k_max
+            )
             t_caps = 2.0 * float(k_max) / kvec_np - 1.0
         else:
             t_caps = np.full(kvec_np.shape, float(self.t_max))
@@ -552,8 +551,12 @@ class GaussLegendreIntegrator(Integrator):
         for i, t_cap in enumerate(t_caps):
             poles = [x for x in tau_all if 0.0 < x < t_cap]
             s, t, w = _ts_gl_grid(
-                t_cap, cutoff, poles if has_poles else None,
-                self.n_s, self.n_near, self.n_far,
+                t_cap,
+                cutoff,
+                poles if has_poles else None,
+                self.n_s,
+                self.n_near,
+                self.n_far,
             )
             if s.size:
                 for lst, arr in zip(bulk, (s, t, w, np.full(s.shape, i))):
@@ -563,8 +566,13 @@ class GaussLegendreIntegrator(Integrator):
                     s_up = min(1.0, t_cap - tau) if cutoff else 1.0
                     ds = 0.5 * s_up * (1.0 + xs)
                     for lst, arr in zip(
-                        dlt, (ds, np.full(ds.shape, tau), 0.5 * s_up * ws,
-                              np.full(ds.shape, i))
+                        dlt,
+                        (
+                            ds,
+                            np.full(ds.shape, tau),
+                            0.5 * s_up * ws,
+                            np.full(ds.shape, i),
+                        ),
                     ):
                         lst.append(arr)
 
@@ -573,7 +581,12 @@ class GaussLegendreIntegrator(Integrator):
                 return None
             s, t, w, seg = (np.concatenate(p) for p in parts)
             seg = seg.astype(int)
-            return (jnp.asarray(s), jnp.asarray(t), jnp.asarray(w),
-                    jnp.asarray(kvec_np[seg]), jnp.asarray(seg))
+            return (
+                jnp.asarray(s),
+                jnp.asarray(t),
+                jnp.asarray(w),
+                jnp.asarray(kvec_np[seg]),
+                jnp.asarray(seg),
+            )
 
         return pack(bulk), pack(dlt)

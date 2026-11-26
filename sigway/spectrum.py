@@ -245,9 +245,9 @@ class OmegaGW:
         use ``fd_params`` to override.
 
         If the *kernel* itself is non-jittable (e.g.
-        [FiniteTransitionKernel][sigway.kernels.FiniteTransitionKernel], a C++ black box),
-        it cannot be auto-differentiated at all, so *every* column is computed
-        by central finite differences.
+        [FiniteTransitionKernel][sigway.kernels.FiniteTransitionKernel], a
+        C++ black box), it cannot be auto-differentiated at all, so *every*
+        column is computed by central finite differences.
 
         Not available when the perturbation spectrum requires a full numerical
         mode-function integration (e.g.

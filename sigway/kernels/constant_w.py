@@ -63,7 +63,6 @@ def I_sq_w(t, s, k, w):
     return 2.0 * const_b / (w**2 * u**2 * v**2) * G_cheby(b, y)
 
 
-
 class ConstantWKernel(Kernel):
     r"""Kernel for scalar-induced GWs produced during a constant-$w$ era.
 
@@ -110,4 +109,3 @@ class ConstantWKernel(Kernel):
     def norm(self, k, w):
         b = (1.0 - 3.0 * w) / (1.0 + 3.0 * w)
         return super().norm(k, w) * (k / self.k_ref) ** (-2.0 * b)
-
