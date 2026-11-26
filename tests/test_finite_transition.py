@@ -120,3 +120,14 @@ def test_differentiable_in_params():
     assert np.all(np.isfinite(jac))
     # nonzero sensitivity to beta_tilde (column 1)
     assert np.nanmax(np.abs(jac[:, 1])) > 0.0
+
+
+def test_frequencies_beyond_support():
+    """Above 2 k_max the spectrum is zero, and asking for those frequencies
+    does not change the C++ batch, so the in-band values are unchanged."""
+    model, _, T_R, k_tilde, f = _build(100.0, n_pts=12)
+    f_out = jnp.asarray(np.array([2.05, 3.0]) * K_MAX_T * C_HZ)
+    inside = np.asarray(model(f, A_S, 100.0, T_R))
+    both = np.asarray(model(jnp.concatenate([f, f_out]), A_S, 100.0, T_R))
+    np.testing.assert_array_equal(both[-2:], 0.0)
+    np.testing.assert_allclose(both[:-2], inside, rtol=1e-12)

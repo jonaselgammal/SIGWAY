@@ -547,9 +547,15 @@ class GaussLegendreIntegrator(Integrator):
         else:
             t_cap = jnp.full(kvec.shape, float(self.t_max))
             kink = jnp.full(kvec.shape, -1.0)
-        # k at or beyond 2 k_max has no support: a dummy domain, zero weight
+        # k at or beyond 2 k_max has no support. Its column repeats the nodes
+        # and the k of the widest domain with zero weight, so the kernel sees
+        # nothing it is not evaluated on anyway.
         empty = t_cap <= 0.0
-        t_cap = jnp.where(empty, 1.0, t_cap)
+        widest = jnp.argmax(t_cap)
+        t_cap = jnp.where(empty, t_cap[widest], t_cap)
+        t_cap = jnp.where(t_cap > 0.0, t_cap, 1.0)
+        kink = jnp.where(empty, kink[widest], kink)
+        k_node = jnp.where(empty, kvec[widest], kvec)
         tau = _singular_points(kernel, theta_k)
         t, w_t = self._t_nodes(t_cap, tau, kink)
         w_t = jnp.where(empty, 0.0, w_t)
@@ -568,7 +574,7 @@ class GaussLegendreIntegrator(Integrator):
             0.5 * s_up[None] * (1.0 + xs[:, None, None]),
             t[None],
             w_t[None] * 0.5 * s_up[None] * ws[:, None, None],
-            kvec[None, None, :],
+            k_node[None, None, :],
         )
         if kernel.overline_Isq_delta is None or tau.size == 0:
             return bulk, None
@@ -583,6 +589,6 @@ class GaussLegendreIntegrator(Integrator):
             0.5 * d_up[:, None] * (1.0 + xs[None, :, None]),
             tau[:, None, None],
             0.5 * d_up[:, None] * ws[None, :, None],
-            kvec[None, None, :],
+            k_node[None, None, :],
         )
         return bulk, delta
