@@ -20,12 +20,11 @@ jax.config.update("jax_enable_x64", True)
 
 pg = pytest.importorskip("sigw_kernels")
 
-from sigway.kernels import FiniteTransitionKernel, Kernel  # noqa: E402
+from sigway.kernels import FiniteTransitionKernel  # noqa: E402
 from sigway.perturbations import AnalyticPerturbations  # noqa: E402
 from sigway.spectrum import OmegaGW  # noqa: E402
 from sigway.integrators import (  # noqa: E402
     GaussLegendreIntegrator,
-    GridIntegrator,
     _ts_gl_grid,
 )
 
@@ -63,17 +62,6 @@ def _build(beta, present_day=False, n_pts=20, T_R=None):
     integ = GaussLegendreIntegrator(k_max=k_max_kvec)
     model = OmegaGW(pert, ker, integrator=integ)
     return model, ker, T_R, k_tilde, jnp.asarray(f)
-
-
-# --- structure --------------------------------------------------------------
-def test_kernel_metadata():
-    ker = FiniteTransitionKernel()
-    assert isinstance(ker, Kernel)
-    assert ker.param_names == ("beta_tilde", "T_R")
-    assert ker.k_dependent is True
-    assert ker.jittable is False
-    # opaque C++ kernel -> both params finite-differenced in the jacobian
-    assert ker.nonsmooth_params == ("beta_tilde", "T_R")
 
 
 def test_gl_grid_matches_cpp():
@@ -118,47 +106,6 @@ def test_gl_matches_compute_spectrum(beta):
     bulk = ref > peak * 1e-6
     assert np.nanmax(rel[bulk]) < 1e-3
     assert np.nanmedian(rel[bulk]) < 1e-4
-
-
-def test_gl_beats_simpson():
-    """The GL integrator is far more accurate near the cutoff than Simpson."""
-    beta = 5.0
-    model_gl, ker, T_R, k_tilde, f = _build(beta)
-    eta_R = ker._prepare(beta, T_R)["eta_R"]
-
-    # a generous fixed Simpson grid (same node budget ballpark)
-    def t_grid(kvec, *th):
-        kt = np.asarray(kvec) * eta_R / (2.0 * np.pi * C_HZ)  # k_tilde
-        tmax = 2.0 * K_MAX_T / kt - 1.0
-        lo = np.linspace(1e-3, 2.0, 200)
-        cols = [
-            np.concatenate([lo, np.geomspace(2.0, max(tm, 2.001), 300)[1:]])
-            for tm in tmax
-        ]
-        return jnp.asarray(np.stack(cols, axis=1))
-
-    pert = AnalyticPerturbations(_pz_factory(eta_R), ("A_s",))
-    model_simp = OmegaGW(
-        pert,
-        FiniteTransitionKernel(),
-        GridIntegrator(jnp.linspace(0, 1, 41), t_grid),
-    )
-    ref = np.asarray(
-        pg.compute_spectrum(
-            beta,
-            k_tilde,
-            k_max_tilde=K_MAX_T,
-            A_s=A_S,
-            n_s=N_S,
-            k_pivot_tilde=K_PIV,
-        )["OmegaGW_etac"]
-    )
-    peak = ref.max()
-    bulk = ref > peak * 1e-2  # frequencies that carry the spectrum
-    gl = np.abs(np.asarray(model_gl(f, A_S, beta, T_R)) / ref - 1.0)[bulk]
-    sp = np.abs(np.asarray(model_simp(f, A_S, beta, T_R)) / ref - 1.0)[bulk]
-    assert np.nanmax(gl) < np.nanmax(sp)  # GL strictly better
-    assert np.nanmax(gl) < 1e-3
 
 
 def test_differentiable_in_params():

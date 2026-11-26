@@ -92,10 +92,10 @@ _quadrature = jit(_quadrature_impl, static_argnums=(0, 1, 2, 5))
 
 
 def simpson_weights_uniform(x):
-    """Composite Simpson weights on a uniform grid, as `utils.simpson_uniform`.
+    """Composite Simpson weights on a uniform grid.
 
-    An odd number of intervals gets the same closing correction on the last
-    three nodes.
+    An odd number of intervals gets a closing correction on the last three
+    nodes, as in ``scipy.integrate.simpson``.
     """
     n = x.shape[0]
     h = x[1] - x[0]
@@ -118,8 +118,8 @@ def simpson_weights_uniform(x):
 def simpson_weights_nonuniform(x):
     """Composite Simpson weights on a non-uniform grid along axis 0.
 
-    The same rule as `utils.simpson_nonuniform`, including its closing step
-    for an odd number of intervals. ``x`` may carry trailing axes (one grid
+    The rule of ``scipy.integrate.simpson``, including its closing step for
+    an odd number of intervals. ``x`` may carry trailing axes (one grid
     per column).
     """
     n = x.shape[0]

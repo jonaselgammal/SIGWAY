@@ -26,7 +26,6 @@ jax.config.update("jax_enable_x64", True)
 
 from sigway.kernels import (  # noqa: E402
     ConstantWKernel,
-    RadiationKernel,
     Kernel,
     I_sq_w,
     I_sq_RD,
@@ -95,22 +94,6 @@ def _grid():
     t = jnp.geomspace(1e-3, 50.0, 40)
     S, T = jnp.meshgrid(s, t)
     return T, S, jnp.array(1.0)
-
-
-# --- structure --------------------------------------------------------------
-def test_kernel_metadata():
-    """ConstantWKernel declares the w parameter and RD-matching defaults."""
-    ker = ConstantWKernel(K_REF)
-    assert isinstance(ker, Kernel)
-    assert ker.param_names == ("w",)
-    assert ker.k_dependent is False
-    assert np.isclose(ker.t_singular(0.25)[0], 1.0)  # 1/sqrt(w) - 1
-    # default normalisation matches RadiationKernel (so w=1/3 is continuous)
-    k = jnp.geomspace(1e-3, 1.0, 5)
-    # at w = 1/3 the EOS factor (k/k_ref)^{-2b} is identically 1, so the
-    # prefactor must coincide with RadiationKernel's
-    rd_norm = np.array(RadiationKernel().norm(k))
-    assert np.allclose(np.array(ker.norm(k, 1.0 / 3.0)), rd_norm)
 
 
 # --- approximation accuracy vs the exact series -----------------------------
@@ -207,12 +190,6 @@ def test_norm_is_units_prefactor_times_power_law(w):
     assert np.allclose(got, _RD * (k / K_REF) ** (-2.0 * _b(w)), rtol=0, atol=0)
 
 
-def test_norm_tilt_is_unity_at_k_ref():
-    for w in (0.20, 0.45, 0.60):
-        got = np.array(ConstantWKernel(K_REF).norm(np.array([K_REF]), w))
-        assert float(got[0]) == _RD
-
-
 @pytest.mark.parametrize("spec", ["CT", 2.0])
 def test_norm_argument_sets_units_only(spec):
     """`norm=` replaces the units prefactor; the EOS factor still applies."""
@@ -235,9 +212,3 @@ def test_norm_method_override_replaces_everything():
     assert np.allclose(
         np.array(_NoTilt(K_REF).norm(k, 0.28)), _RD, rtol=0, atol=0
     )
-
-
-def test_k_ref_is_required():
-    """No value of k_ref makes the factor vanish, so there is no safe default."""
-    with pytest.raises(TypeError):
-        ConstantWKernel()

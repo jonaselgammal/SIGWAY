@@ -24,35 +24,3 @@ Resample a spectrum onto new frequencies, linearly or in log–log space
 ::: sigway.utils.interpolate_spectrum
     options:
       heading_level: 3
-
-## Simpson integration
-
-Composite Simpson quadrature on uniform and non-uniform grids.
-
-::: sigway.utils.simpson_uniform
-    options:
-      heading_level: 3
-::: sigway.utils.simpson_uniform_even
-    options:
-      heading_level: 3
-::: sigway.utils.simpson_uniform_odd
-    options:
-      heading_level: 3
-::: sigway.utils.simpson_nonuniform
-    options:
-      heading_level: 3
-::: sigway.utils.simpson_nonuniform_even
-    options:
-      heading_level: 3
-::: sigway.utils.simpson_nonuniform_odd
-    options:
-      heading_level: 3
-
-## Broadcasting
-
-::: sigway.utils.do_broadcasting
-    options:
-      heading_level: 3
-::: sigway.utils.no_broadcasting
-    options:
-      heading_level: 3
