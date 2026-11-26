@@ -151,12 +151,13 @@ class Integrator:
 
     Attributes
     ----------
-    jit : bool
-        Whether the weighted sum may be compiled. Integrators whose node count
-        depends on the parameters set it to False to avoid recompiling.
+    traceable : bool
+        Whether jax can trace the integrator (jit, grad, jacfwd). An
+        integrator that builds its nodes in numpy sets it to False; the sum
+        then runs eagerly and `OmegaGW.jacobian` uses finite differences.
     """
 
-    jit = True
+    traceable = True
 
     def nodes(self, kernel, kvec, theta_pz, theta_k):
         r"""Quadrature nodes for the output wavenumbers ``kvec``.
@@ -188,7 +189,7 @@ class Integrator:
         if bulk is None:
             return jnp.zeros(kvec.shape[0])
         jittable = (
-            self.jit
+            self.traceable
             and getattr(pzeta, "jittable", True)
             and getattr(kernel, "jittable", True)
         )
@@ -519,7 +520,7 @@ class GaussLegendreIntegrator(Integrator):
         Upper limit in $t$ when ``k_max`` is None.
     """
 
-    jit = False
+    traceable = False
 
     def __init__(self, k_max=None, n_s=5, n_near=40, n_far=20, t_max=None):
         if k_max is None and t_max is None:

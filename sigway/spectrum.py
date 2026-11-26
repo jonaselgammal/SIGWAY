@@ -244,10 +244,11 @@ class OmegaGW:
         ``perturbations.nonsmooth_params`` and ``kernel.nonsmooth_params``;
         use ``fd_params`` to override.
 
-        If the *kernel* itself is non-jittable (e.g.
+        If the kernel is non-jittable (e.g.
         [FiniteTransitionKernel][sigway.kernels.FiniteTransitionKernel], a
-        C++ black box), it cannot be auto-differentiated at all, so *every*
-        column is computed by central finite differences.
+        C++ black box) or the integrator cannot be traced
+        ([GaussLegendreIntegrator][sigway.integrators.GaussLegendreIntegrator]),
+        *every* column is computed by central finite differences.
 
         Not available when the perturbation spectrum requires a full numerical
         mode-function integration (e.g.
@@ -286,11 +287,13 @@ class OmegaGW:
                 "perturbations (e.g. SingleFieldPerturbations)."
             )
         theta = jnp.asarray(theta)
-        if getattr(self.kernel, "jittable", True):
+        if getattr(self.kernel, "jittable", True) and getattr(
+            self.integrator, "traceable", True
+        ):
             jac = jax.jacfwd(lambda th: self(f, *th))(theta)
             fd = self._nonsmooth if fd_params is None else fd_params
         else:
-            # opaque kernel: no autodiff at all, every column by central FD.
+            # opaque kernel or integrator: every column by central FD.
             n_f = jnp.asarray(self(f, *theta)).shape[0]
             jac = jnp.zeros((n_f, theta.shape[0]))
             fd = self.parameter_names if fd_params is None else fd_params

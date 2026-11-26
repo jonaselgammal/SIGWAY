@@ -25,6 +25,7 @@ import matplotlib.pyplot as plt
 
 # Local imports
 from sigway.spectrum import OmegaGW
+from sigway.integrators import GaussLegendreIntegrator
 from sigway.kernels import RadiationKernel, InstantEMDKernel
 from sigway.perturbations import AnalyticPerturbations
 from sigway.single_field import SingleFieldPerturbations
@@ -88,15 +89,9 @@ params = (-2.5, -0.30103, -2.0)
 k = jnp.geomspace(1e-4, 1e0, 400)
 pz = pzeta_lognormal(k, *params)
 
-s = jnp.linspace(0.0, 1.0, 10)
-t = jnp.concatenate(
-    [jnp.linspace(1e-5, 0.999, 200), jnp.geomspace(1.0, 1e3, 800)]
-)
 model = OmegaGW(
     AnalyticPerturbations(pzeta_lognormal, ("logAs", "logDelta", "logks")),
     RadiationKernel(),
-    s=s,
-    t=t,
 )
 f = jnp.geomspace(1e-5, 1e-1, 200)
 omega = model(f, *params)
@@ -173,17 +168,12 @@ def pzeta_flat_cutoff(k, As, kmax):
     return jnp.heaviside(kmax - k, 1.0) * As
 
 
-def t_emd(k, As, kmax, etaR):
-    return jnp.geomspace(1e-10 * jnp.ones_like(k), 2 * kmax / k, 100)
-
-
 emd_model = OmegaGW(
     AnalyticPerturbations(
         pzeta_flat_cutoff, ("As", "kmax"), nonsmooth_params=("kmax",)
     ),
     InstantEMDKernel(),
-    s=jnp.linspace(0.0, 1.0, 100),
-    t=t_emd,
+    GaussLegendreIntegrator(k_max=lambda k, As, kmax, etaR: kmax),
 )
 f_emd = jnp.geomspace(2.1e-9, 5e-2, 350)
 om_emd = emd_model(f_emd, As=2.1e-9, kmax=0.06, etaR=2000.0)

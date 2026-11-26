@@ -114,7 +114,7 @@ class FiniteTransitionTemplate(Template_Omega_gw):
         kk.update(kernel_kwargs or {})
         self._kernel = FiniteTransitionKernel(**kk)
 
-        ik = dict(n_s=5, n_t_pole=30, n_t_far=10)
+        ik = dict(n_s=5, n_near=30, n_far=10)
         ik.update(integrator_kwargs or {})
         self._integrator_kwargs = ik
 
@@ -163,10 +163,7 @@ class FiniteTransitionTemplate(Template_Omega_gw):
             k_max=k_max_t * 2.0 * np.pi * C_HZ / eta_R,
             **self._integrator_kwargs,
         )
-        return OmegaGW(
-            perturbations, self._kernel, integrator=integrator,
-            f=jnp.asarray(f),
-        )
+        return OmegaGW(perturbations, self._kernel, integrator=integrator)
 
     def __template(self, f_vec, log_A_s, log_beta, log_T_R):
         f_vec = np.atleast_1d(np.asarray(f_vec, dtype=float))

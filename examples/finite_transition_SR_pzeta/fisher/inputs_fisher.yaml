@@ -84,8 +84,8 @@ signal_model:
             bg_n_points     : 40000
         integrator_kwargs :
             n_s       : 5
-            n_t_pole  : 30
-            n_t_far   : 10
+            n_near    : 30
+            n_far     : 10
 
 # ---------------------------------------------------------------------------#
 #  Astrophysical foregrounds — modelled, not treated as noise, so their
