@@ -7,6 +7,7 @@ backed by the SIGWKernels C++ extension (``sigw_kernels``).
 import numpy as np
 import jax.numpy as jnp
 
+from sigway.constants import RD_SOUND_SPEED
 from sigway.kernels.base import Kernel, get_u, get_v
 
 
@@ -77,6 +78,9 @@ class FiniteTransitionKernel(Kernel):
         # H_f from the last compute_kernel_grid call (batch eta_f); norm() must
         # use it so (k_tilde/H_f)^2 * I^2 stays eta_f-gauge consistent.
         self._last_H_f = None
+
+    def t_singular(self, beta_tilde, T_R):
+        return (1.0 / RD_SOUND_SPEED - 1.0,)
 
     def _prepare(self, beta_tilde, T_R):
         """Cached scalars (eta_R, H_f, present_day_factor, gamma_R)."""

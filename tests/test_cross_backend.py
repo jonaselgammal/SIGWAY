@@ -14,6 +14,7 @@ import jax.numpy as jnp
 import pytest
 
 from sigway.spectrum import OmegaGW
+from sigway.integrators import GridIntegrator
 from sigway.kernels import RadiationKernel, get_u, get_v
 from sigway.perturbations import AnalyticPerturbations
 from sigway.single_field import SingleFieldPerturbations
@@ -86,8 +87,7 @@ def test_ms_path_matches_same_pzeta_analytic():
     ms_model = OmegaGW(
         ms_pert,
         RadiationKernel(),
-        s=s,
-        t=t,
+        integrator=GridIntegrator(s, t),
         interp_grid=f,
     )
     og_ms = np.array(ms_model(f, *p))
@@ -108,8 +108,7 @@ def test_ms_path_matches_same_pzeta_analytic():
     analytic = OmegaGW(
         AnalyticPerturbations(lambda k, *q: pzc(k), names),
         RadiationKernel(),
-        s=s,
-        t=t,
+        integrator=GridIntegrator(s, t),
         interp_grid=f,
     )
     og_an = np.array(analytic(f, *p))

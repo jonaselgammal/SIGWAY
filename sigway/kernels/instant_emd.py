@@ -85,7 +85,7 @@ def I_sq_IRD_res(t, s, k, kmax, etaR):
     behaviour for the $k$ values of interest.
 
     Used by [InstantEMDKernel][sigway.kernels.InstantEMDKernel] as the
-    resonant integration slice declared in `resonant_t`.
+    delta-function term at $t = \sqrt{3} - 1$.
 
     Parameters
     ----------
@@ -136,10 +136,10 @@ class InstantEMDKernel(Kernel):
        $u \sim v \gg 1$ (large $t$), evaluated via `I_sq_IRD_LV` in
        `overline_Isq`.  It depends on $k$ and $\eta_R$ through
        $x_R = k\,\eta_R$.
-    2. **Resonant slice** at $t = \sqrt{3} - 1$ (i.e. $u + v = 1/c_s =
-       \sqrt{3}$) — a narrow peak from the sound-horizon resonance, evaluated
-       via `I_sq_IRD_res` in `overline_Isq_resonant` and declared in
-       `resonant_t`.
+    2. **Delta-function term** at $t = \sqrt{3} - 1$ (i.e. $u + v = 1/c_s =
+       \sqrt{3}$) from the sound-horizon resonance, evaluated via
+       `I_sq_IRD_res` in `overline_Isq_delta` at the point given by
+       `t_singular`.
 
     The cutoff wave-number $k_{\max}$, which marks the end of the enhanced
     scalar power spectrum, is a property of the perturbation object (typically
@@ -164,16 +164,15 @@ class InstantEMDKernel(Kernel):
     param_names : tuple of str
         ``('etaR',)`` — the conformal time of the EMD → RD transition must be
         supplied as a kernel parameter when calling `overline_Isq` and
-        `overline_Isq_resonant`.
-    resonant_t : tuple of float
-        ``(sqrt(3) - 1,)`` — the single resonant integration slice at
-        $t = \sqrt{3} - 1$.
+        `overline_Isq_delta`.
     """
 
     k_dependent = True
     param_names = ("etaR",)
-    resonant_t = (1.0 / RD_SOUND_SPEED - 1.0,)  # t = 1/c_s - 1 (sound-horizon)
     _default_norm = "CT"
+
+    def t_singular(self, etaR):
+        return (1.0 / RD_SOUND_SPEED - 1.0,)
 
     def overline_Isq(self, t, s, k, etaR):
         r"""Evaluate the smooth (large-$V$) EMD → RD kernel
@@ -200,13 +199,12 @@ class InstantEMDKernel(Kernel):
         """
         return I_sq_IRD_LV(t, s, k, 0.0, etaR)
 
-    def overline_Isq_resonant(self, t, s, k, etaR):
-        r"""Evaluate the resonant EMD → RD kernel
+    def overline_Isq_delta(self, t, s, k, etaR):
+        r"""Coefficient of the delta-function term,
         $\overline{I^2_{\rm IRD,res}}$.
 
-        Called at the resonant slice $t = \sqrt{3} - 1$ declared in
-        `resonant_t`, where $u + v = \sqrt{3} = 1/c_s$.  Delegates to
-        `I_sq_IRD_res` with ``kmax=0.0``.
+        Evaluated at $t = \sqrt{3} - 1$, where $u + v = \sqrt{3} = 1/c_s$.
+        Delegates to `I_sq_IRD_res` with ``kmax=0.0``.
 
         Parameters
         ----------

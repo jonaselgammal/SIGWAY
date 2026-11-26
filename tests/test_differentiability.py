@@ -13,6 +13,7 @@ import numpy as np
 import jax.numpy as jnp
 
 from sigway.spectrum import OmegaGW
+from sigway.integrators import GridIntegrator
 from sigway.kernels import RadiationKernel
 from sigway.perturbations import AnalyticPerturbations
 import _sigway_configs as C
@@ -30,8 +31,7 @@ def test_jacobian_bpl_matches_finite_difference():
     m = OmegaGW(
         AnalyticPerturbations(cfg["pzeta"], C._PZ_NAMES["bpl_rd"]),
         RadiationKernel(),
-        s=jnp.array(cfg["s"]),
-        t=t_fixed,
+        integrator=GridIntegrator(jnp.array(cfg["s"]), t_fixed),
     )
     J = np.array(m.jacobian(f, jnp.array(p)))
     for idx in range(len(p)):

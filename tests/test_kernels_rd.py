@@ -48,7 +48,7 @@ def test_radiation_kernel_class():
     assert np.array_equal(got, ref)
     assert kern.k_dependent is False
     assert kern.param_names == ()
-    assert kern.resonant_t == ()
+    assert np.allclose(kern.t_singular(), (np.sqrt(3.0) - 1.0,))
     assert np.isclose(kern.norm(1.0), 0.39 * 4.2e-5 / 12.0, rtol=1e-12)
 
 
@@ -63,12 +63,12 @@ def test_instant_emd_kernel_class():
         np.array(I_sq_IRD_LV(t, s, 0.02, 0.0, 2000.0)),
     )
     assert np.array_equal(
-        np.array(kern.overline_Isq_resonant(t, s, 0.02, 2000.0)),
+        np.array(kern.overline_Isq_delta(t, s, 0.02, 2000.0)),
         np.array(I_sq_IRD_res(t, s, 0.02, 0.0, 2000.0)),
     )
     assert kern.k_dependent is True
     assert kern.param_names == ("etaR",)
-    assert np.isclose(kern.resonant_t[0], np.sqrt(3.0) - 1.0)
+    assert np.allclose(kern.t_singular(2000.0), (np.sqrt(3.0) - 1.0,))
     assert np.isclose(kern.norm(1.0), 1.0 / 12.0)  # bare/CT default
 
 
@@ -92,5 +92,6 @@ def test_pure_md_kernel_class():
     assert np.allclose(got, 18.0 / 25.0)
     assert kern.k_dependent is False
     assert kern.param_names == ()
-    assert kern.resonant_t == ()
+    assert kern.t_singular() == ()
+    assert kern.overline_Isq_delta is None
     assert np.isclose(kern.norm(1.0), 1.0 / 12.0)  # CT default

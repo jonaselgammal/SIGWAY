@@ -11,6 +11,7 @@ import jax.numpy as jnp
 import pytest
 
 from sigway.spectrum import OmegaGW
+from sigway.integrators import GridIntegrator
 from sigway.kernels import RadiationKernel
 from sigway.perturbations import AnalyticPerturbations
 import _sigway_configs as C
@@ -21,8 +22,7 @@ def _lognormal_model(s, t, f):
     return OmegaGW(
         AnalyticPerturbations(cfg["pzeta"], C._PZ_NAMES["lognormal_rd"]),
         RadiationKernel(),
-        s=jnp.asarray(s),
-        t=t,
+        integrator=GridIntegrator(jnp.asarray(s), t),
         interp_grid=jnp.array(f),
     )
 

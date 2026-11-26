@@ -161,11 +161,12 @@ class Kernel:
     where $\mathcal{N}(k)$ is the normalisation returned by `norm` and
     $\mathcal{P}_\zeta$ is the dimensionless scalar power spectrum.
 
-    Concrete subclasses implement `overline_Isq` (the smooth part of the
-    kernel) and, when the kernel has a narrow resonant feature,
-    `overline_Isq_resonant`.  They also set the class attributes
-    `k_dependent`, `param_names`, and `resonant_t` to tell the integrator how
-    to call them.
+    Concrete subclasses implement `overline_Isq` and set `param_names`. A
+    kernel that is not smooth in $t$ (a step, a logarithm or an integrable
+    power-law divergence) says where in `t_singular`, so the integrators can
+    split the $t$ integral there. A kernel with a delta-function term in $t$
+    also implements `overline_Isq_delta`, its coefficient at each of those
+    points.
 
     Parameters
     ----------
@@ -186,9 +187,10 @@ class Kernel:
     param_names : tuple of str
         Names of any additional physical parameters the kernel requires
         beyond $(t, s, k)$, e.g. ``('etaR',)`` for the transition time.
-    resonant_t : tuple of float
-        Fixed $t$ values at which the kernel has a resonant feature narrow
-        enough to require a dedicated integration slice.
+    overline_Isq_delta : callable or None
+        Coefficient of the delta-function term at each point of
+        `t_singular`, with the signature of `overline_Isq`; None if there is
+        none.
     nonsmooth_params : tuple of str
         Kernel parameters whose gradient requires finite differences rather
         than JAX auto-differentiation.
@@ -203,7 +205,7 @@ class Kernel:
 
     k_dependent = False
     param_names = ()
-    resonant_t = ()
+    overline_Isq_delta = None
     # kernel params whose derivative needs finite differences (see
     # ScalarPerturbations.nonsmooth_params); none for the current kernels.
     nonsmooth_params = ()
@@ -243,10 +245,8 @@ class Kernel:
     def overline_Isq(self, t, s, k, *kparams):
         r"""Oscillation-averaged kernel $\overline{I^2}$ (smooth part).
 
-        Returns the main, smoothly varying piece of the transfer function
-        squared, integrated over the bulk of the $(t, s)$ domain.  Narrow
-        resonant features at fixed $t$ values are handled separately by
-        `overline_Isq_resonant`.
+        Integrated over the whole $(t, s)$ domain. A delta-function term
+        in $t$, if there is one, is `overline_Isq_delta`.
 
         Parameters
         ----------
@@ -273,37 +273,21 @@ class Kernel:
         """
         raise NotImplementedError
 
-    def overline_Isq_resonant(self, t, s, k, *kparams):
-        r"""Oscillation-averaged kernel $\overline{I^2_{\rm res}}$ at the
-        resonant slice.
+    def t_singular(self, *kparams):
+        r"""Values of $t$ at which $\overline{I^2}$ is not smooth.
 
-        Called at each fixed $t$ value listed in `resonant_t`, where the
-        integrand has a narrow peak that cannot be resolved by the smooth
-        quadrature grid.  Kernels without a resonance (e.g.
-        [RadiationKernel][sigway.kernels.RadiationKernel]) do not need to
-        override this method.
+        For the sound-horizon resonance of a fluid with sound speed $c_s$
+        this is $u + v = 1/c_s$, i.e. $t = 1/c_s - 1$. The location may
+        depend on the kernel parameters.
 
         Parameters
         ----------
-        t : jax.Array
-            Dimensionless combination $t = u + v - 1$, pinned to a value in
-            `resonant_t` (e.g. $\sqrt{3} - 1$ for the sound-horizon
-            resonance).
-        s : jax.Array
-            Dimensionless combination $s = u - v$.
-        k : jax.Array
-            GW wave-number (Mpc$^{-1}$).
         *kparams :
-            Additional physical parameters listed in `param_names`.
+            The parameters listed in `param_names`.
 
         Returns
         -------
-        jax.Array
-            $\overline{I^2_{\rm res}}$ values.
-
-        Raises
-        ------
-        NotImplementedError
-            Must be implemented by subclasses that declare `resonant_t`.
+        tuple
+            The singular points; empty for a smooth kernel.
         """
-        raise NotImplementedError
+        return ()

@@ -25,6 +25,7 @@ from sigway.perturbations import AnalyticPerturbations  # noqa: E402
 from sigway.spectrum import OmegaGW  # noqa: E402
 from sigway.integrators import (  # noqa: E402
     GaussLegendreIntegrator,
+    GridIntegrator,
     _ts_gl_grid,
 )
 
@@ -40,6 +41,7 @@ def _eta_R_unity():
 
 def _pz_factory(eta_R):
     """Heaviside-cut power law; maps SIGWAY k = 2*pi*f [Hz] -> k_tilde."""
+
     def p_zeta(k, A_s):
         kt = jnp.asarray(k) * eta_R / (2.0 * jnp.pi * C_HZ)
         return jnp.where(kt <= K_MAX_T, A_s * (kt / K_PIV) ** (N_S - 1.0), 0.0)
@@ -75,15 +77,18 @@ def test_kernel_metadata():
 
 
 def test_gl_grid_matches_cpp():
-    """The Python (s,t) GL grid reproduces the C++ build_ts_grid exactly."""
+    """The Python (s,t) GL grid is the C++ build_ts_grid, node for node."""
     t_pole = 3.0**0.5 - 1.0
-    for k in (6.19, 237.28, 435.69):
-        g = pg._debug_ts_grid(k, k_max_tilde=K_MAX_T, n_s=5, n_t_pole=40,
-                              n_t_far=20)
-        s, t, w = _ts_gl_grid(k, K_MAX_T, 5, 40, 20, t_pole)
-        assert s.size == len(g["t"])
-        # same total quadrature weight (node ordering may differ)
-        assert np.isclose(w.sum(), g["weights"].sum(), rtol=1e-12)
+    for k in (6.19, 237.28, 435.69, 700.0):
+        g = pg._debug_ts_grid(
+            k, k_max_tilde=K_MAX_T, n_s=5, n_t_pole=40, n_t_far=20
+        )
+        t_cap = 2.0 * K_MAX_T / k - 1.0
+        poles = [x for x in (t_pole,) if x < t_cap]
+        s, t, w = _ts_gl_grid(t_cap, True, poles, 5, 40, 20)
+        ours = np.array(sorted(zip(t, s, w)))
+        ref = np.array(sorted(zip(g["t"], g["s"], g["weights"])))
+        np.testing.assert_allclose(ours, ref, rtol=1e-12, atol=1e-15)
 
 
 # --- end-to-end accuracy vs the C++ pipeline --------------------------------
@@ -99,8 +104,14 @@ def test_gl_matches_compute_spectrum(beta):
     model, ker, T_R, k_tilde, f = _build(beta)
     om = np.asarray(model(f, A_S, beta, T_R))
     ref = np.asarray(
-        pg.compute_spectrum(beta, k_tilde, k_max_tilde=K_MAX_T, A_s=A_S,
-                            n_s=N_S, k_pivot_tilde=K_PIV)["OmegaGW_etac"]
+        pg.compute_spectrum(
+            beta,
+            k_tilde,
+            k_max_tilde=K_MAX_T,
+            A_s=A_S,
+            n_s=N_S,
+            k_pivot_tilde=K_PIV,
+        )["OmegaGW_etac"]
     )
     rel = np.abs(om / ref - 1.0)
     peak = ref.max()
@@ -120,22 +131,33 @@ def test_gl_beats_simpson():
         kt = np.asarray(kvec) * eta_R / (2.0 * np.pi * C_HZ)  # k_tilde
         tmax = 2.0 * K_MAX_T / kt - 1.0
         lo = np.linspace(1e-3, 2.0, 200)
-        cols = [np.concatenate([lo, np.geomspace(2.0, max(tm, 2.001), 300)[1:]])
-                for tm in tmax]
+        cols = [
+            np.concatenate([lo, np.geomspace(2.0, max(tm, 2.001), 300)[1:]])
+            for tm in tmax
+        ]
         return jnp.asarray(np.stack(cols, axis=1))
 
     pert = AnalyticPerturbations(_pz_factory(eta_R), ("A_s",))
-    model_simp = OmegaGW(pert, FiniteTransitionKernel(), s=jnp.linspace(0, 1, 41),
-                         t=t_grid)
+    model_simp = OmegaGW(
+        pert,
+        FiniteTransitionKernel(),
+        GridIntegrator(jnp.linspace(0, 1, 41), t_grid),
+    )
     ref = np.asarray(
-        pg.compute_spectrum(beta, k_tilde, k_max_tilde=K_MAX_T, A_s=A_S,
-                            n_s=N_S, k_pivot_tilde=K_PIV)["OmegaGW_etac"]
+        pg.compute_spectrum(
+            beta,
+            k_tilde,
+            k_max_tilde=K_MAX_T,
+            A_s=A_S,
+            n_s=N_S,
+            k_pivot_tilde=K_PIV,
+        )["OmegaGW_etac"]
     )
     peak = ref.max()
     bulk = ref > peak * 1e-2  # frequencies that carry the spectrum
     gl = np.abs(np.asarray(model_gl(f, A_S, beta, T_R)) / ref - 1.0)[bulk]
     sp = np.abs(np.asarray(model_simp(f, A_S, beta, T_R)) / ref - 1.0)[bulk]
-    assert np.nanmax(gl) < np.nanmax(sp)        # GL strictly better
+    assert np.nanmax(gl) < np.nanmax(sp)  # GL strictly better
     assert np.nanmax(gl) < 1e-3
 
 

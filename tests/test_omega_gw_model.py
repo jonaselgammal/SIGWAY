@@ -15,9 +15,10 @@ jax.config.update("jax_enable_x64", True)
 
 import _sigway_configs as C  # noqa: E402
 from sigway.spectrum import OmegaGW  # noqa: E402
+from sigway.integrators import GridIntegrator  # noqa: E402
 from sigway.kernels import RadiationKernel, Kernel  # noqa: E402
 from sigway.perturbations import AnalyticPerturbations  # noqa: E402
-from sigway.integrators import _simpson_constant  # noqa: E402
+from sigway.integrators import _quadrature  # noqa: E402
 
 
 def test_parameter_names_order():
@@ -50,8 +51,7 @@ def test_parameter_name_collision_raises():
         OmegaGW(
             AnalyticPerturbations(C.pzeta_heaviside2, ("As", "kmax")),
             ClashKernel(),
-            s=jnp.array([0.0, 1.0]),
-            t=jnp.ones((3, 2)),
+            integrator=GridIntegrator(jnp.array([0.0, 1.0]), jnp.ones((3, 2))),
         )
 
 
@@ -63,8 +63,7 @@ def _fixed_grid_lognormal():
     model = OmegaGW(
         AnalyticPerturbations(cfg["pzeta"], C._PZ_NAMES["lognormal_rd"]),
         RadiationKernel(),
-        s=jnp.array(cfg["s"]),
-        t=t_fixed,
+        integrator=GridIntegrator(jnp.array(cfg["s"]), t_fixed),
     )
     return model, f, p
 
@@ -98,14 +97,12 @@ def test_one_dimensional_t_grid_broadcasts():
     m1 = OmegaGW(
         AnalyticPerturbations(cfg["pzeta"], names),
         RadiationKernel(),
-        s=jnp.array(cfg["s"]),
-        t=t1d,
+        integrator=GridIntegrator(jnp.array(cfg["s"]), t1d),
     )
     m2 = OmegaGW(
         AnalyticPerturbations(cfg["pzeta"], names),
         RadiationKernel(),
-        s=jnp.array(cfg["s"]),
-        t=t2d,
+        integrator=GridIntegrator(jnp.array(cfg["s"]), t2d),
     )
     assert np.allclose(np.array(m1(f, *p)), np.array(m2(f, *p)))
 
@@ -114,9 +111,9 @@ def test_analytic_path_does_not_retrace():
     """Changing only theta (fixed shapes) reuses the compiled jit core."""
     model, f, p = _fixed_grid_lognormal()
     model(f, *p)  # compile once
-    n = _simpson_constant._cache_size()
+    n = _quadrature._cache_size()
     model(f, p[0] + 0.3, p[1], p[2])  # different theta, same shapes
-    assert _simpson_constant._cache_size() == n
+    assert _quadrature._cache_size() == n
 
 
 def _powerlaw_model(interp_grid=None, interp="linear"):
@@ -126,14 +123,16 @@ def _powerlaw_model(interp_grid=None, interp="linear"):
     un-normalised integral an exact power law res(k) ∝ k^(2n) -- the case where
     log-log interpolation is exact and linear interpolation is not.
     """
+
     def pz(k, logA, n):
         return 10.0**logA * k**n
 
     return OmegaGW(
         AnalyticPerturbations(pz, ("logA", "n")),
         RadiationKernel(),
-        s=jnp.linspace(0.0, 1.0, 17),
-        t=jnp.geomspace(1e-2, 1e2, 200),
+        integrator=GridIntegrator(
+            jnp.linspace(0.0, 1.0, 17), jnp.geomspace(1e-2, 1e2, 200)
+        ),
         interp_grid=interp_grid,
         interp=interp,
     )
@@ -157,8 +156,8 @@ def test_interp_loglog_exact_for_power_law():
 
     err_loglog = np.max(np.abs(loglog / truth - 1.0))
     err_linear = np.max(np.abs(linear / truth - 1.0))
-    assert err_loglog < 1e-8            # exact up to float / integrator noise
-    assert err_linear > 1e-3            # linear cannot follow the power law
+    assert err_loglog < 1e-8  # exact up to float / integrator noise
+    assert err_linear > 1e-3  # linear cannot follow the power law
     assert err_linear > 100 * err_loglog
 
 
@@ -196,8 +195,9 @@ def test_interp_loglog_safe_when_res_hits_zero():
         return OmegaGW(
             AnalyticPerturbations(pz, ("logA",)),
             RadiationKernel(),
-            s=jnp.linspace(0.0, 1.0, 17),
-            t=jnp.geomspace(1e-2, 1e2, 200),
+            integrator=GridIntegrator(
+                jnp.linspace(0.0, 1.0, 17), jnp.geomspace(1e-2, 1e2, 200)
+            ),
             **kw,
         )
 

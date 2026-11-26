@@ -99,8 +99,9 @@ class RadiationKernel(Kernel):
 
     Because the Green's function for radiation domination is
     oscillation-averaged analytically, the kernel is independent of $k$ —
-    all $k$ values share the same $(t, s)$ integrand.  There is no separate
-    resonant slice to integrate.
+    all $k$ values share the same $(t, s)$ integrand. The kernel has a step
+    and a logarithmic divergence at $t = \sqrt{3} - 1$, declared in
+    `t_singular`.
 
     The default normalisation preset ``'RD'`` gives $\Omega_{\rm GW} h^2$ in
     terms of today's radiation density via $c_g\,\Omega_{r,0}/12$.
@@ -120,6 +121,9 @@ class RadiationKernel(Kernel):
     k_dependent = False
     param_names = ()
     _default_norm = "RD"
+
+    def t_singular(self):
+        return (1.0 / RD_SOUND_SPEED - 1.0,)
 
     def overline_Isq(self, t, s, k, *kparams):
         r"""Evaluate the radiation-domination kernel $\overline{I^2_{\rm RD}}$.

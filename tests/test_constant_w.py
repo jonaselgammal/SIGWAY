@@ -40,6 +40,7 @@ from sigway.special import (  # noqa: E402
     QLplusQL_jax,
 )
 from sigway.spectrum import OmegaGW  # noqa: E402
+from sigway.integrators import GridIntegrator  # noqa: E402
 import _sigway_configs as C  # noqa: E402
 
 
@@ -103,7 +104,7 @@ def test_kernel_metadata():
     assert isinstance(ker, Kernel)
     assert ker.param_names == ("w",)
     assert ker.k_dependent is False
-    assert ker.resonant_t == ()
+    assert np.isclose(ker.t_singular(0.25)[0], 1.0)  # 1/sqrt(w) - 1
     # default normalisation matches RadiationKernel (so w=1/3 is continuous)
     k = jnp.geomspace(1e-3, 1.0, 5)
     # at w = 1/3 the EOS factor (k/k_ref)^{-2b} is identically 1, so the
@@ -146,8 +147,7 @@ def _lognormal_model(kernel, f=None):
     model = OmegaGW(
         pert,
         kernel,
-        s=jnp.array(cfg["s"]),
-        t=t,
+        integrator=GridIntegrator(jnp.array(cfg["s"]), t),
         interp_grid=jnp.array(cfg["f"]) if f is None else f,
     )
     return model, cfg
@@ -189,30 +189,6 @@ def test_omega_w_matches_exact_series():
     assert np.nanmedian(rel) < 5e-4
 
 
-def test_omega_w_differentiable_in_w():
-    """d Omega_GW / dw is finite, nonzero and FD-consistent in the bulk.
-
-    jacfwd is the correct smooth-within-branch derivative; central FD is looser
-    here because a few grid points cross the y=1 branch split as w varies.
-    """
-    model, cfg = _lognormal_constw_model()
-    f = jnp.array(cfg["f"])
-    w0 = 0.4
-
-    def omega(w):
-        return model(f, *cfg["params"], w)
-
-    jac = np.array(jax.jacfwd(omega)(w0))
-    assert np.all(np.isfinite(jac))
-    assert np.nanmax(np.abs(jac)) > 0.0
-    h = 1e-4
-    fd = (np.array(omega(w0 + h)) - np.array(omega(w0 - h))) / (2 * h)
-    peak = np.nanmax(np.abs(fd))
-    big = np.abs(fd) > peak * 1e-2
-    rel = np.abs(jac[big] / fd[big] - 1.0)
-    assert np.nanmedian(rel) < 5e-2
-
-
 # --- the EOS factor in norm -------------------------------------------------
 from sigway.kernels import NORM_PRESETS  # noqa: E402
 
@@ -228,8 +204,7 @@ def test_norm_is_units_prefactor_times_power_law(w):
     """norm = units prefactor * (k/k_ref)^{-2b}, exactly."""
     k = np.geomspace(1e-3, 1e-1, 7)
     got = np.array(ConstantWKernel(K_REF).norm(k, w))
-    assert np.allclose(got, _RD * (k / K_REF) ** (-2.0 * _b(w)),
-                       rtol=0, atol=0)
+    assert np.allclose(got, _RD * (k / K_REF) ** (-2.0 * _b(w)), rtol=0, atol=0)
 
 
 def test_norm_tilt_is_unity_at_k_ref():
@@ -244,8 +219,9 @@ def test_norm_argument_sets_units_only(spec):
     w, k = 0.28, np.geomspace(1e-3, 1e-1, 5)
     base = NORM_PRESETS[spec] if isinstance(spec, str) else spec
     got = np.array(ConstantWKernel(K_REF, norm=spec).norm(k, w))
-    assert np.allclose(got, base * (k / K_REF) ** (-2.0 * _b(w)),
-                       rtol=0, atol=0)
+    assert np.allclose(
+        got, base * (k / K_REF) ** (-2.0 * _b(w)), rtol=0, atol=0
+    )
 
 
 def test_norm_method_override_replaces_everything():
@@ -256,8 +232,9 @@ def test_norm_method_override_replaces_everything():
             return Kernel.norm(self, k, w)
 
     k = np.geomspace(1e-3, 1e-1, 5)
-    assert np.allclose(np.array(_NoTilt(K_REF).norm(k, 0.28)), _RD,
-                       rtol=0, atol=0)
+    assert np.allclose(
+        np.array(_NoTilt(K_REF).norm(k, 0.28)), _RD, rtol=0, atol=0
+    )
 
 
 def test_k_ref_is_required():

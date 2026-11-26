@@ -27,6 +27,7 @@ import jax.numpy as jnp
 from jax import jit
 
 from sigway.spectrum import OmegaGW
+from sigway.integrators import GridIntegrator
 from sigway.perturbations import AnalyticPerturbations
 from sigway.kernels import RadiationKernel, InstantEMDKernel
 from sigway.single_field import SingleFieldPerturbations
@@ -368,15 +369,15 @@ def build_model(name):
         return OmegaGW(
             perturbations_for(name),
             kernel_for(name),
-            s=jnp.array(cfg["s"]),
-            t=usr_t_grid(nf=len(cfg["f"])),
+            integrator=GridIntegrator(
+                jnp.array(cfg["s"]), usr_t_grid(nf=len(cfg["f"]))
+            ),
             interp_grid=jnp.array(cfg["f"]),
         )
     cfg = ANALYTIC_CONFIGS[name]
     return OmegaGW(
         perturbations_for(name),
         kernel_for(name),
-        s=jnp.array(cfg["s"]),
-        t=cfg["t"],
+        integrator=GridIntegrator(jnp.array(cfg["s"]), cfg["t"]),
         interp_grid=jnp.array(cfg["f"]),
     )

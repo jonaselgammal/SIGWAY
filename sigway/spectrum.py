@@ -57,19 +57,11 @@ class OmegaGW:
         [RadiationKernel][sigway.kernels.RadiationKernel] and
         [Theory: the kernel](../theory/index.md#the-kernel).
     integrator : Integrator, optional
-        Numerical integration strategy over $(s, t)$.  When omitted, a
-        [SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] is built
-        automatically from the ``s`` and ``t`` grids supplied below.
-    s : array-like or callable, optional
-        Grid of $s$ values passed to
-        [SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] when
-        ``integrator`` is not provided.  A callable receives
-        ``(k, *theta)`` and returns the grid dynamically.
-    t : array-like or callable, optional
-        Grid of $t$ values passed to
-        [SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] when
-        ``integrator`` is not provided.  A callable receives
-        ``(k, *theta)`` and returns the grid dynamically.
+        Quadrature over $(s, t)$. Defaults to
+        [SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] with its
+        default node counts; use
+        [GridIntegrator][sigway.integrators.GridIntegrator] for grids of your
+        own.
     interp_grid : array-like, optional
         A fixed internal frequency grid (Hz).  When provided, the (expensive)
         integration is performed only on this grid and the result is
@@ -95,8 +87,7 @@ class OmegaGW:
     kernel : Kernel
         The transfer kernel object.
     integrator : Integrator
-        The numerical integrator (built from ``s``/``t`` if not supplied
-        directly).
+        The quadrature over $(s, t)$.
     interp_grid : jax.Array or None
         Internal frequency grid the integration runs on, or ``None`` when the
         spectrum is integrated directly at the call-time frequencies.
@@ -121,9 +112,7 @@ class OmegaGW:
     >>> def pz(k, logAs, logks):
     ...     return 10.0**logAs * jnp.exp(-0.5*(jnp.log(k/10**logks)/0.3)**2)
     >>> model = OmegaGW(AnalyticPerturbations(pz, ("logAs", "logks")),
-    ...                 RadiationKernel(),
-    ...                 s=jnp.linspace(0, 1, 10),
-    ...                 t=jnp.geomspace(1e-4, 1e3, 800))
+    ...                 RadiationKernel())
     >>> omega = model(jnp.geomspace(1e-5, 1e-1, 200), -2.0, -2.0)
     """
 
@@ -132,17 +121,11 @@ class OmegaGW:
         perturbations,
         kernel,
         integrator=None,
-        s=None,
-        t=None,
         interp_grid=None,
         interp="linear",
     ):
         if integrator is None:
-            if s is None or t is None:
-                raise ValueError(
-                    "Provide either an integrator or both s and t grids."
-                )
-            integrator = SimpsonIntegrator(s, t)
+            integrator = SimpsonIntegrator()
         self.perturbations = perturbations
         self.kernel = kernel
         self.integrator = integrator

@@ -6,6 +6,7 @@ $c_s = \sqrt{w}$, and its closed-form core [I_sq_w][sigway.kernels.I_sq_w].
 """
 
 import jax
+import jax.numpy as jnp
 from jax import jit
 
 from sigway.kernels.base import Kernel, get_u, get_v
@@ -102,6 +103,9 @@ class ConstantWKernel(Kernel):
 
     def overline_Isq(self, t, s, k, w):
         return I_sq_w(t, s, k, w)
+
+    def t_singular(self, w):
+        return (1.0 / jnp.sqrt(w) - 1.0,)
 
     def norm(self, k, w):
         b = (1.0 - 3.0 * w) / (1.0 + 3.0 * w)
