@@ -25,24 +25,24 @@ jax.config.update("jax_enable_x64", True)
 # or a lookup table (noisy gradients). At w = 1/3 (b = 0) it reduces to I_sq_RD.
 @jit
 def I_sq_w(t, s, k, w):
-    r"""
-    :math:`\overline{I^2_w(t, s)}` for a constant equation of state
-    :math:`w \in (0, 1)`. This term is independent of :math:`k`; the
-    :math:`(k/k_{\rm ref})^{-2b}` factor lives in `ConstantWKernel.norm`.
+    r"""$\overline{I^2_w}(t, s)$ for a constant equation of state $w$.
 
-    Parameters:
-    - t: jax.numpy.ndarray
-        Array of t values.
-    - s: jax.numpy.ndarray
-        Array of s values.
-    - k: jax.numpy.ndarray
-        Array of k values (unused; kept for the common kernel signature).
-    - w: float
-        Equation-of-state parameter, in (0, 1). w = 1/3 is radiation.
+    Independent of $k$; the $(k/k_{\rm ref})^{-2b}$ factor is applied in
+    `ConstantWKernel.norm`.
 
-    Returns:
-    - jax.numpy.ndarray
-        Array of :math:`\overline{I^2_w(t, s)}` values.
+    Parameters
+    ----------
+    t, s : jax.Array
+        Integration variables.
+    k : jax.Array
+        Unused; kept for the common kernel signature.
+    w : float
+        Equation of state, in $(0, 1)$; $w = 1/3$ is radiation.
+
+    Returns
+    -------
+    jax.Array
+        $\overline{I^2_w}$, broadcast over $t$ and $s$.
     """
     b = (1.0 - 3.0 * w) / (1.0 + 3.0 * w)
     c_s_sq = w

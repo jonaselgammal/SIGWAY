@@ -94,7 +94,9 @@ temperature `T_R` in GeV.
   takes every column by finite differences.
 - Accuracy is set by `transfer_rtol`, `max_transfer_nodes` and `bg_n_points`
   on the kernel and by the node counts of the integrator. Check convergence in
-  both before quoting a result.
+  both before quoting a result. What each setting does and how to choose it
+  is in the [API reference](../api/kernels.md#accuracy-of-finitetransitionkernel);
+  the [example](../examples/early_matter.md#accuracy) walks through the check.
 
 ## Pure matter domination
 

@@ -257,10 +257,8 @@ else:
 
     ft_model = OmegaGW(
         AnalyticPerturbations(pzeta_cut, ("A_s",)),
-        FiniteTransitionKernel(transfer_rtol=3e-4),
-        GaussLegendreIntegrator(
-            k_max=k_max_t * 2.0 * jnp.pi * C_Hz / eta_R, n_near=30, n_far=10
-        ),
+        FiniteTransitionKernel(),
+        GaussLegendreIntegrator(k_max=k_max_t * 2.0 * jnp.pi * C_Hz / eta_R),
     )
     f_ft = jnp.geomspace(1e-5, 0.999 * 2 * k_max_t * C_Hz / eta_R, 120)
     ft_curves = {b: ft_model(f_ft, 2.1e-9, b, T_R) for b in (100.0, 500.0)}

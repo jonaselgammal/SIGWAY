@@ -9,6 +9,10 @@ edit_uri: edit/main/docs/
 exclude_docs: |
   dev/
 
+validation:
+  anchors: warn
+  unrecognized_links: warn
+
 theme:
   name: material
   logo: assets/images/mark.svg

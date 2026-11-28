@@ -81,12 +81,12 @@ def pzeta_cut(k, A_s):
 `k_max` is in the units of SIGWAY's $k$.
 
 ```python
+k_max = k_max_t * 2.0 * jnp.pi * C_Hz / eta_R
+
 model = OmegaGW(
     AnalyticPerturbations(pzeta_cut, ("A_s",)),
-    FiniteTransitionKernel(transfer_rtol=3e-4),
-    GaussLegendreIntegrator(
-        k_max=k_max_t * 2.0 * jnp.pi * C_Hz / eta_R, n_near=30, n_far=10
-    ),
+    FiniteTransitionKernel(),
+    GaussLegendreIntegrator(k_max=k_max),
 )
 model.parameter_names          # ('A_s', 'beta_tilde', 'T_R')
 
@@ -98,8 +98,43 @@ omega = {beta: model(f, 2.1e-9, beta, T_R) for beta in (100.0, 500.0)}
 ![Gradual reheating](../assets/images/figures/finite_transition_dark.svg#only-dark){ .example-fig }
 
 A faster transition (larger $\tilde\beta$) gives a larger enhancement. Each
-call is one C++ solve, which dominates the cost; the accuracy settings are
-listed in the [guide](../guide/thermal_histories.md#early-matter-domination-gradual-reheating).
+call is one C++ solve, which dominates the cost.
+
+### Accuracy
+
+Two things set the accuracy: the settings of the C++ kernel and the number of
+integration nodes on either side of the resonance, `n_near`. Tighten one at a
+time and compare:
+
+```python
+def spectrum(kernel, n_near=40):
+    model = OmegaGW(
+        AnalyticPerturbations(pzeta_cut, ("A_s",)),
+        kernel,
+        GaussLegendreIntegrator(k_max=k_max, n_near=n_near),
+    )
+    return model(f, 2.1e-9, 100.0, T_R)
+
+
+def change(omega, reference):
+    return float(jnp.max(jnp.abs(omega - reference)) / reference.max())
+
+
+base = spectrum(FiniteTransitionKernel())
+
+tight = spectrum(FiniteTransitionKernel(transfer_rtol=2.5e-4, bg_n_points=80000))
+print(change(tight, base))      # 8e-09
+
+finer = spectrum(FiniteTransitionKernel(), n_near=80)
+finest = spectrum(FiniteTransitionKernel(), n_near=160)
+print(change(base, finer))      # 1.1e-02
+print(change(finer, finest))    # 4.1e-03
+```
+
+The kernel settings are converged far beyond the integrator, so `n_near` is
+the setting to increase: here the default is good to about 1% of the peak and
+`n_near=80` to about 0.4%. What each setting does is in the
+[API reference](../api/kernels.md#accuracy-of-finitetransitionkernel).
 
 The full pipeline, including a comparison with SIGWKernels's own
 `compute_spectrum`, is `examples/finite_transition_pipeline.ipynb` in the

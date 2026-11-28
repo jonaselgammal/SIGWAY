@@ -42,8 +42,18 @@ class FiniteTransitionKernel(Kernel):
     ----------
     present_day : bool
         Multiply by the transfer to today, giving $\Omega_{\rm GW} h^2$.
-    transfer_rtol, max_transfer_nodes, bg_n_points : float, int, int
-        Resolution of the C++ scalar transfer table and background solve.
+    transfer_rtol : float
+        Tolerance of the scalar transfer table. The C++ code solves the
+        scalar perturbations for a set of source momenta and interpolates
+        between them; it bisects until a solve at each interval midpoint
+        agrees with the interpolation to this relative error.
+    max_transfer_nodes : int
+        Upper bound on the number of momenta in that table. If refinement
+        needs more, the call raises ``NumericalConvergenceError``; raise the
+        bound rather than loosening ``transfer_rtol``.
+    bg_n_points : int
+        Number of points on which the background ($a$, $\mathcal H$) through
+        the transition is solved and splined.
     verbose : bool
         Let the C++ core print its node counts.
     """
