@@ -65,4 +65,4 @@ model = OmegaGW(
 print(model.parameter_names)        # ('A',)
 ```
 
-If that prints `('A',)` you're ready for the [simple example](../examples/simple_example.ipynb).
+If that prints `('A',)` you're ready for the [Quickstart](quickstart.md).

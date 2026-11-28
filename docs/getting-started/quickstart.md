@@ -1,4 +1,4 @@
-# Simple example
+# Quickstart
 
 The smallest end-to-end calculation: take a **primordial curvature power spectrum**
 $\mathcal{P}_\zeta(k)$, pick a **kernel** (the transfer function for the source era), and
@@ -48,10 +48,8 @@ pzeta = pzeta_lognormal(k, *params)
 ## 2. Build the model
 
 Wrap the callable in `AnalyticPerturbations` (with its parameter names) and choose the
-**radiation-domination** kernel. The $(s,t)$ integral is done by the default
-`SimpsonIntegrator`, which places its own nodes and splits $t$ at the kernel's resonance;
-the [components tour](advanced_example.md#3-integrators-the-st-quadrature) shows the
-other integrators.
+**radiation-domination** kernel. The $(s,t)$ integral is done by the default `SimpsonIntegrator`; the
+[integration guide](../guide/integration.md) covers the others.
 
 ```python
 perts = AnalyticPerturbations(
@@ -75,15 +73,7 @@ omega = model(f, *params)    # == model(f, logAs=-2.5, logDelta=-0.30103, logks=
 ![Induced GW spectrum](../assets/images/figures/simple_omega_light.svg#only-light){ .example-fig }
 ![Induced GW spectrum](../assets/images/figures/simple_omega_dark.svg#only-dark){ .example-fig }
 
-### What the knobs do
-
-- **`logAs`** scales the whole signal: $\Omega_{\mathrm{GW}}\propto A_s^2$ (two powers of
-  $\mathcal{P}_\zeta$ enter the source).
-- **`logks`** slides the GW bump in frequency (the peak tracks $k_\star$).
-- **`logDelta`** sets how broad the bump is.
-
 ---
 
-:material-download: **[Download this example as a notebook](simple_example.ipynb)** —
-the runnable version, including the plotting code. Next: the
-[components tour](advanced_example.md).
+:material-download: **[Download this example as a notebook](quickstart.ipynb)**.
+Next: [how a model is built](../guide/model.md).
