@@ -3,6 +3,8 @@
 Scalar-induced GWs from a log-normal $\mathcal P_\zeta$ during an era with
 constant $w$. The physics and conventions are on
 [Thermal histories](../theory/thermal_histories.md#constant-equation-of-state).
+The model is differentiable in all its parameters, `w` included; see
+[Inference and differentiation](../guide/inference.md).
 
 ```python
 import jax
@@ -47,28 +49,6 @@ for w in (0.15, 1 / 3, 0.7):
 The resonance at $u+v = 1/c_s$ moves with $c_s = \sqrt w$: the resonant peak
 sits near $k = 2 c_s k_*$, so it shifts to higher frequency as $w$ grows. At $w=1/3$
 the result is the radiation-domination spectrum.
-
-## Derivatives in $w$
-
-The default `SimpsonIntegrator` splits the $t$ integral at
-$t_{\rm res}(w) = 1/\sqrt w - 1$ and moves its nodes with it, so
-$\Omega_{\rm GW}$ is smooth in $w$ and jax differentiates through it:
-
-```python
-f_one = jnp.array([1e-3])
-w_grid = jnp.linspace(0.1, 0.9, 81)
-omega_w = jax.vmap(lambda w: model(f_one, *params, w)[0])(w_grid)
-domega_w = jax.vmap(jax.grad(lambda w: model(f_one, *params, w)[0]))(w_grid)
-```
-
-![d ln Omega / dw](../assets/images/figures/constw_dw_light.svg#only-light){ .example-fig }
-![d ln Omega / dw](../assets/images/figures/constw_dw_dark.svg#only-dark){ .example-fig }
-
-The derivative is continuous through $w = 1/3$ (grey line), where the kernel
-changes from a step to an integrable divergence at $t_{\rm res}$. On a fixed
-$t$ grid the same derivative is wrong by up to two orders of magnitude, since
-$t_{\rm res}$ crosses grid nodes as $w$ changes. For Fisher forecasts
-`model.jacobian(f, theta)` gives all columns at once.
 
 ---
 

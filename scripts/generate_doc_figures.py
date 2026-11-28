@@ -220,21 +220,6 @@ def plot_w(ax):
 
 render(plot_w, "constw_spectra")
 
-w_grid = jnp.linspace(0.1, 0.9, 81)
-f_one = jnp.array([1e-3])
-omega_w = jax.vmap(lambda w: w_model(f_one, *params, w)[0])(w_grid)
-domega_w = jax.vmap(jax.grad(lambda w: w_model(f_one, *params, w)[0]))(w_grid)
-
-
-def plot_dw(ax):
-    ax.plot(w_grid, domega_w / omega_w)
-    ax.axvline(1.0 / 3.0, lw=0.6, color="#8a8fa3")
-    ax.set_xlabel("$w$")
-    ax.set_ylabel(r"$\partial \ln \Omega_{\mathrm{GW}} / \partial w$ at 1 mHz")
-
-
-render(plot_dw, "constw_dw")
-
 # ---- finite transition (needs the SIGWKernels extension) ----
 try:
     import sigw_kernels
