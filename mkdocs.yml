@@ -59,6 +59,9 @@ markdown_extensions:
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.details
+  - pymdownx.snippets:
+      base_path: !relative $config_dir
+      check_paths: true
   - pymdownx.tabbed:
       alternate_style: true
 
@@ -90,6 +93,7 @@ nav:
   - Examples:
       - Constant equation of state: examples/constant_w.md
       - Early matter domination: examples/early_matter.md
+      - Binned spectrum: examples/binned.md
   - Theory:
       - Overview: theory/index.md
       - Scalar perturbations: theory/perturbations.md
@@ -105,3 +109,4 @@ nav:
       - Kernels: api/kernels.md
       - Integrators: api/integrators.md
       - Utilities: api/utils.md
+  - Changelog: changelog.md

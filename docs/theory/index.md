@@ -35,11 +35,13 @@ Averaging over the sub-horizon oscillations, the induced **tensor power spectrum
 double integral over two internal momenta, $u=|\mathbf k-\mathbf q|/k$ and $v=q/k$:
 
 $$
+\begin{aligned}
 \overline{\mathcal{P}_h(\eta,k)} =
 4\int_0^{\infty}\!\mathrm{d}v \int_{|1-v|}^{1+v}\!\mathrm{d}u\;
-\left[\frac{4v^2-\left(1+v^2-u^2\right)^2}{4uv}\right]^{2}
-\overline{I^{2}(u,v,k\eta)}\;
+&\left[\frac{4v^2-\left(1+v^2-u^2\right)^2}{4uv}\right]^{2}\\
+&\times\overline{I^{2}(u,v,k\eta)}\;
 \mathcal{P}_\zeta(uk)\,\mathcal{P}_\zeta(vk).
+\end{aligned}
 $$
 
 The square bracket is the geometric (polarisation) factor; $\overline{I^2}$ is the
@@ -79,9 +81,13 @@ $$\mathcal{G}(t,s)=\left[\frac{t\,(2+t)\,(s^2-1)}{(1-s+t)\,(1+s+t)}\right]^2,$$
 
 and with the prefactor from the energy density the quantity SIGWAY evaluates is
 
-$$\Omega_{\mathrm{GW}}(k) = \frac16 \int_0^{\infty}\!\mathrm{d}t \int_0^{1}\!\mathrm{d}s\;
-\mathcal{G}(t,s)\,\left(\frac{k}{\mathcal H}\right)^{2}\overline{I^2(u,v,k\eta)}\;
-\mathcal{P}_\zeta(uk)\,\mathcal{P}_\zeta(vk).$$
+$$
+\begin{aligned}
+\Omega_{\mathrm{GW}}(k) = \frac16 \int_0^{\infty}\!\mathrm{d}t \int_0^{1}\!\mathrm{d}s\;
+&\mathcal{G}(t,s)\,\left(\frac{k}{\mathcal H}\right)^{2}\overline{I^2(u,v,k\eta)}\\
+&\times\mathcal{P}_\zeta(uk)\,\mathcal{P}_\zeta(vk).
+\end{aligned}
+$$
 
 The kernel objects return $(k/\mathcal H)^2\,\overline{I^2}$, which no longer depends on
 time once the source has decayed; [Thermal histories](thermal_histories.md) gives it for

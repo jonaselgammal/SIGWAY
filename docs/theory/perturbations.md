@@ -76,10 +76,17 @@ $\Omega_{\rm GW}$ is then a quadratic form in the amplitudes,
 
 $$
 \Omega_{\rm GW}(k_m) = \mathcal N \sum_{i,j} C_{mij}\,A_i A_j ,
-\qquad
+$$
+
+with
+
+$$
+\begin{aligned}
 C_{mij} = \int_0^\infty\!\mathrm dt\int_0^1\!\mathrm ds\;
-\mathcal G\,\overline{I^2}\;
-\Theta(uk_m-p_i)\,\Theta(p_{i+1}-uk_m)\,\Theta(vk_m-p_j)\,\Theta(p_{j+1}-vk_m),
+&\mathcal G\,\overline{I^2}\;
+\Theta(uk_m-p_i)\,\Theta(p_{i+1}-uk_m)\\
+&\times\Theta(vk_m-p_j)\,\Theta(p_{j+1}-vk_m),
+\end{aligned}
 $$
 
 with the coefficients computed once for a given kernel and binning. The

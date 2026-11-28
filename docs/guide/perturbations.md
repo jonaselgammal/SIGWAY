@@ -78,8 +78,10 @@ consistency checks it runs are in the
 `Binned_P_zeta` represents $\mathcal P_\zeta$ by free $\log_{10}$ amplitudes in
 logarithmic $k$ bins. $\Omega_{\rm GW}$ is then a quadratic form in the
 amplitudes with precomputed coefficients, so there is no kernel and no $(s,t)$
-integral at call time. It is a complete model with the same interface as
-`OmegaGW`:
+integral at call time. The coefficients are computed with the
+radiation-domination kernel, so the binned model only describes GWs induced
+during radiation domination. It is a complete model with the same interface
+as `OmegaGW`:
 
 ```python
 from sigway.binned_pzeta import Binned_P_zeta
@@ -92,8 +94,6 @@ amps[50] = 0.0
 omega_binned = binned(jnp.geomspace(2e-5, 1.0, 80), *amps)
 ```
 
-![Binned spectrum](../assets/images/figures/adv_binned_light.svg#only-light){ .example-fig }
-![Binned spectrum](../assets/images/figures/adv_binned_dark.svg#only-dark){ .example-fig }
-
 Coefficient tables ship for 10, 15, 20, 30, 40, 50, 100 and 200 bins;
-`path_to_C` loads a table of your own.
+`path_to_C` loads a table of your own. How the number of bins affects a
+spectrum is shown in the [binned example](../examples/binned.md).

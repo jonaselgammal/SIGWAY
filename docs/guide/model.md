@@ -3,6 +3,14 @@
 A SIGWAY model is an [`OmegaGW`][sigway.spectrum.OmegaGW] built from three
 parts:
 
+```mermaid
+flowchart LR
+  P["𝒫<sub>ζ</sub>(k)<br/>primordial spectrum"] --> G(["OmegaGW"])
+  K["kernel<br/>source era"] --> G
+  I["integrator<br/>(s, t) quadrature"] --> G
+  G --> O["Ω<sub>GW</sub>(f)"]
+```
+
 ```python
 from sigway.spectrum import OmegaGW
 
@@ -10,11 +18,15 @@ model = OmegaGW(perturbations, kernel, integrator)
 omega = model(f, *theta)
 ```
 
+<div class="parts-table" markdown>
+
 | part | what it is | guide | theory |
 |---|---|---|---|
 | `perturbations` | $\mathcal P_\zeta(k)$ and its parameters | [Scalar perturbations](perturbations.md) | [Scalar perturbations](../theory/perturbations.md) |
 | `kernel` | $\overline{I^2}$ and the normalisation, set by the expansion history | [Thermal histories](thermal_histories.md) | [Thermal histories](../theory/thermal_histories.md) |
 | `integrator` | the quadrature over $(s,t)$; optional, `SimpsonIntegrator()` by default | [Integration](integration.md) | [Integration](../theory/integration.md) |
+
+</div>
 
 The binned model `Binned_P_zeta` is the one exception: it is a complete model
 on its own, with the same call interface (see
@@ -68,4 +80,6 @@ model = OmegaGW(perturbations, kernel,
 ```
 
 `"loglog"` interpolates $\log\Omega_{\rm GW}$ in $\log f$; `"linear"` (the
-default) interpolates $\Omega_{\rm GW}$ in $f$.
+default) interpolates $\Omega_{\rm GW}$ in $f$. For most spectra `"loglog"` is
+the better choice, since $\Omega_{\rm GW}$ spans many decades and is close to
+a power law between grid points.

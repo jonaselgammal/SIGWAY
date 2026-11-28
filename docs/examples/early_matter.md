@@ -104,3 +104,7 @@ listed in the [guide](../guide/thermal_histories.md#early-matter-domination-grad
 The full pipeline, including a comparison with SIGWKernels's own
 `compute_spectrum`, is `examples/finite_transition_pipeline.ipynb` in the
 repository.
+
+---
+
+:material-download: **[Download this example as a notebook](early_matter.ipynb)**

@@ -47,7 +47,8 @@ THEMES = {
 }
 
 
-def render(plotfn, base):
+def render(plotfn, base, themed=False):
+    """Render plotfn(ax) once per theme; themed=True calls plotfn(ax, theme)."""
     for theme, cfg in THEMES.items():
         rc: dict[RcKeyType, Any] = {
             "figure.facecolor": "none",
@@ -65,7 +66,7 @@ def render(plotfn, base):
         }
         with plt.rc_context(rc):
             fig, ax = plt.subplots(figsize=(6.6, 3.8))
-            plotfn(ax)
+            plotfn(ax, theme) if themed else plotfn(ax)
             fig.savefig(
                 f"{OUT}/{base}_{theme}.svg",
                 transparent=True,
@@ -146,21 +147,39 @@ render(
     "adv_pzeta_usr",
 )
 
-# ---- advanced: binned ----
-binned = Binned_P_zeta("binned", "Binned", nbins=100)
-amps = [-4.0] * len(binned.parameter_names)
-amps[50] = 0.0
-f_b = jnp.geomspace(2e-5, 1.0, 80)
-om_b = binned(f_b, *amps)
-render(
-    lambda ax: (
-        ax.loglog(f_b, om_b),
-        ax.set_ylim(1e-14, 1e-6),
-        ax.set_xlabel("$f$ [Hz]"),
-        ax.set_ylabel(r"$\Omega_{\mathrm{GW}}\,h^2$"),
-    ),
-    "adv_binned",
-)
+# ---- binned: the same signal for different numbers of bins ----
+BIN_COLORS = {
+    "light": ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"],
+    "dark": ["#3987e5", "#d95926", "#199e70", "#c98500"],
+}
+nbins_list = (10, 20, 50, 100)
+theta_b = (-2.0, jnp.log10(0.5), jnp.log10(2 * jnp.pi * 3e-3))
+f_b = jnp.geomspace(1e-4, 1e-1, 200)
+exact_b = OmegaGW(
+    AnalyticPerturbations(pzeta_lognormal, ("logAs", "logDelta", "logks")),
+    RadiationKernel(norm="RD"),
+)(f_b, *theta_b)
+binned_b = {}
+for n in nbins_list:
+    bm = Binned_P_zeta("binned", "Binned", nbins=n)
+    centres = bm.fp * jnp.sqrt(bm.fp[1] / bm.fp[0])
+    amps = jnp.log10(pzeta_lognormal(centres, *theta_b))
+    binned_b[n] = bm(f_b, *amps)
+
+
+def plot_binned(ax, theme):
+    for n, c in zip(nbins_list, BIN_COLORS[theme]):
+        ax.loglog(f_b, binned_b[n], color=c, lw=1.6, label=f"{n} bins")
+    ax.loglog(
+        f_b, exact_b, color=THEMES[theme]["fg"], lw=1.2, ls="--", label="exact"
+    )
+    ax.set_ylim(exact_b.max() * 1e-4, exact_b.max() * 3)
+    ax.set_xlabel("$f$ [Hz]")
+    ax.set_ylabel(r"$\Omega_{\mathrm{GW}}\,h^2$")
+    ax.legend(frameon=False)
+
+
+render(plot_binned, "binned_nbins", themed=True)
 
 
 # ---- advanced: eMD ----

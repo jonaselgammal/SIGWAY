@@ -188,8 +188,8 @@ class Binned_P_zeta:
         Output frequency grid (in units of $k = 2\pi f$) on which the
         coefficient tensor $C_{mij}$ is tabulated.
     fp : numpy.ndarray
-        Wavenumber grid of the $\mathcal{P}_\zeta$ bins (centres of the $n$
-        input bins).
+        Lower edges of the $n$ logarithmic $\mathcal{P}_\zeta$ bins, in units
+        of $k = 2\pi f$; bin $i$ covers $[p_i, p_{i+1})$.
     C_mij : jaxlib.xla_extension.ArrayImpl
         Precomputed bilinear coefficient tensor, shape
         ``(knum, pnum, pnum)``.  Entry $C_{mij}$ encodes the contribution of

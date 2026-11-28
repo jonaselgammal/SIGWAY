@@ -17,14 +17,10 @@ from sigway.perturbations import AnalyticPerturbations
 
 ## 1. A primordial power spectrum
 
-We use a **log-normal peak** — a bump of curvature power on a characteristic scale
-$k_\star$, with three knobs:
-
-| param      | meaning                                          |
-|------------|--------------------------------------------------|
-| `logAs`    | $\log_{10}$ of the integrated amplitude $A_s$    |
-| `logDelta` | $\log_{10}$ of the dimensionless width $\Delta$  |
-| `logks`    | $\log_{10}$ of the peak wavenumber $k_\star$     |
+We use a **log-normal peak**, a bump of curvature power around the scale
+$k_\star$. Its parameters `logAs`, `logDelta` and `logks` are the $\log_{10}$
+of the integrated amplitude $A_s$, the width $\Delta$ and the peak wavenumber
+$k_\star$:
 
 $$\mathcal{P}_\zeta(k) = \frac{A_s}{\sqrt{2\pi}\,\Delta}\,
 \exp\!\left[-\frac{\ln^2(k/k_\star)}{2\Delta^2}\right].$$

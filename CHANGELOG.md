@@ -24,8 +24,9 @@ This release breaks the 1.x API. The changes and how to update are below.
 - Kernels declare where they are not smooth in $t$ with
   `t_singular(*params)`, which may depend on the parameters, and a
   delta-function term with `overline_Isq_delta`.
-- Documentation: a Thermal histories page and examples for constant $w$
-  and gradual reheating.
+- Documentation in five parts: Getting started, a Guide, Examples (constant
+  $w$, early matter domination, the binned spectrum), Theory with the
+  equations of each kernel, and the API reference.
 - From the public 1.0.x line: `sigway.kernels` is a package with one module
   per era, physical constants live in `sigway.constants`, the
   Mukhanov-Sasaki solver is `sigway.single_field.SingleFieldPerturbations`,

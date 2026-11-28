@@ -18,7 +18,10 @@ $$
 the solution is written as
 
 $$
-h_k(\eta) \propto \zeta_{uk}\,\zeta_{vk}\, I(u,v,x),\qquad
+h_k(\eta) \propto \zeta_{uk}\,\zeta_{vk}\, I(u,v,x),
+$$
+
+$$
 I(u,v,x) = \int_0^{x}\mathrm d\bar x\;\frac{a(\bar\eta)}{a(\eta)}\,
 k\,G_k(\eta,\bar\eta)\,f(u,v,\bar x),
 $$
@@ -49,9 +52,11 @@ $$
 $$
 
 $$
-I_A = \frac{3(u^2+v^2-3)}{4u^3v^3},\qquad
-I_B = -4uv + (u^2+v^2-3)\ln\left|\frac{3-(u+v)^2}{3-(u-v)^2}\right|,\qquad
-I_C = \pi\,(u^2+v^2-3)\,\Theta\!\left(u+v-\sqrt3\right).
+\begin{aligned}
+I_A &= \frac{3(u^2+v^2-3)}{4u^3v^3},\\
+I_B &= -4uv + (u^2+v^2-3)\ln\left|\frac{3-(u+v)^2}{3-(u-v)^2}\right|,\\
+I_C &= \pi\,(u^2+v^2-3)\,\Theta\!\left(u+v-\sqrt3\right).
+\end{aligned}
 $$
 
 Since $\mathcal H = 1/\eta$, `RadiationKernel` returns
@@ -73,22 +78,29 @@ taken at the end of the era and expressed through $\mathcal P_\zeta$, is
 [review](https://arxiv.org/abs/2109.01398), in SIGWAY's normalisation)
 
 $$
+\begin{aligned}
 \overline{I^2_w}(u,v) = \frac{2\,C_b}{c_s^4u^2v^2}\,|1-y^2|^b\,
-\Big\{\big(\mathsf P_b^{-b}(y)+\tfrac{b+2}{b+1}\mathsf P_{b+2}^{-b}(y)\big)^2
-+\tfrac{4}{\pi^2}\big(\mathsf Q_b^{-b}(y)+\tfrac{b+2}{b+1}\mathsf Q_{b+2}^{-b}(y)\big)^2\Big\}
+\Big\{&\big(\mathsf P_b^{-b}(y)+\tfrac{b+2}{b+1}\mathsf P_{b+2}^{-b}(y)\big)^2\\
+&+\tfrac{4}{\pi^2}\big(\mathsf Q_b^{-b}(y)+\tfrac{b+2}{b+1}\mathsf Q_{b+2}^{-b}(y)\big)^2\Big\}
+\end{aligned}
 $$
 
 for $c_s(u+v)>1$, and
 
 $$
-\overline{I^2_w}(u,v) = \frac{2\,C_b}{c_s^4u^2v^2}\,|1-y^2|^b\,
-\tfrac{4}{\pi^2}\big(\mathcal Q_b^{-b}(-y)+2\tfrac{b+2}{b+1}\mathcal Q_{b+2}^{-b}(-y)\big)^2
+\begin{aligned}
+\overline{I^2_w}(u,v) = \frac{2\,C_b}{c_s^4u^2v^2}\,&|1-y^2|^b\\
+&\times\tfrac{4}{\pi^2}\big(\mathcal Q_b^{-b}(-y)+2\tfrac{b+2}{b+1}\mathcal Q_{b+2}^{-b}(-y)\big)^2
+\end{aligned}
 $$
 
 for $c_s(u+v)<1$, with
 
 $$
-y = 1-\frac{1-c_s^2(u-v)^2}{2c_s^2uv},\qquad
+y = 1-\frac{1-c_s^2(u-v)^2}{2c_s^2uv},
+$$
+
+$$
 C_b = (1+b)^{-2(1+b)}\,4^{2b}\,\Gamma^4\!\left(b+\tfrac32\right)
 \left(\frac{b+2}{2b+3}\right)^2 .
 $$
