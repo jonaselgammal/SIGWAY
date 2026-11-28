@@ -120,7 +120,7 @@ two-dimensional Chebyshev interpolant in $(b, y)$ over $b\in[-1/2, 1]$
 (`sigway.special`), which is fast, jittable and smooth in $w$. Against the
 hypergeometric series it agrees pointwise within $10^{-3}$ (median), and
 $\Omega_{\rm GW}$ within $2\times10^{-3}$ over the bulk of the spectrum.
-`scripts/generate_w_kernel_cheby.py` regenerates the table.
+`python -m sigway.special._generate_constant_w_cheby` regenerates the table.
 
 ## Early matter domination
 

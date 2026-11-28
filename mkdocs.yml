@@ -8,6 +8,8 @@ edit_uri: edit/main/docs/
 # Internal, git-ignored planning notes live in docs/dev/; never publish them.
 exclude_docs: |
   dev/
+  brand/
+  generate_figures.py
 
 validation:
   anchors: warn

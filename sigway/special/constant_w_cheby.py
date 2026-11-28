@@ -11,7 +11,7 @@ prohibitively slow (the lockstep ``while_loop`` is dragged to ``max_iter`` by
 the near-y=1 points). Here we evaluate a precomputed 2D Chebyshev interpolant of
 ``log G`` instead -- a Clenshaw recurrence that is O(order) per point, jit-able,
 and smoothly differentiable (unlike a lookup table). See
-``scripts/generate_w_kernel_cheby.py`` for how the coefficients are built and
+``_generate_constant_w_cheby.py`` for how the coefficients are built and
 validated against the series.
 
 The interpolant is branch-split at y=1 with a ``log|1-y|`` coordinate; the

@@ -253,9 +253,7 @@ def main():
     Cb = build_branch(NB_B, NY_B, _x_to_ygt1, _logG_gt1)
     validate(Cb, _x_to_ygt1, _ygt1_to_x, _logG_gt1, "y>1")
 
-    outdir = os.path.join(
-        os.path.dirname(__file__), "..", "sigway", "special", "data"
-    )
+    outdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
     os.makedirs(outdir, exist_ok=True)
     out = os.path.join(outdir, "w_kernel_cheby.npz")
     np.savez(

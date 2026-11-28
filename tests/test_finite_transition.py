@@ -81,7 +81,7 @@ def test_gl_grid_matches_cpp():
 # --- end-to-end accuracy vs the C++ pipeline --------------------------------
 @pytest.mark.parametrize("beta", [1.0, 5.0])
 def test_gl_matches_compute_spectrum(beta):
-    """OmegaGW(FiniteTransitionKernel, GaussLegendre) == compute_spectrum (bulk).
+    """OmegaGW(FiniteTransitionKernel, GaussLegendre) == compute_spectrum.
 
     The Gauss-Legendre integrator reproduces the C++ source-era spectrum to
     ~1e-5 across the physically relevant range (within ~6 orders of the peak).

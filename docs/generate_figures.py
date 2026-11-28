@@ -1,7 +1,7 @@
 """Generate light- and dark-mode, transparent SVG figures for the docs example
 pages. Run with the env python:
 
-    python scripts/generate_doc_figures.py
+    python docs/generate_figures.py
 
 Figures land in docs/assets/images/figures/{name}_{light,dark}.svg and are
 embedded in the markdown example pages with Material's #only-light /
@@ -38,7 +38,9 @@ warnings.simplefilter("ignore")
 jax.config.update("jax_enable_x64", True)
 
 
-OUT = "docs/assets/images/figures"
+OUT = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "assets", "images", "figures"
+)
 os.makedirs(OUT, exist_ok=True)
 
 THEMES = {

@@ -4,7 +4,7 @@ These are the parameter sets that produced the published figures (extracted from
 ``insert_name_here/examples/template/*`` and the in-repo example notebooks
 ``examples/template_pipeline.ipynb`` / ``examples/sigw_pipeline.ipynb``).
 
-Both the reference generator (``scripts/generate_reference_spectra.py``)
+Both the reference generator (``generate_reference_spectra.py``)
 and the regression tests import this module, so a test can never silently use a
 configuration that differs from the one used to generate its stored fixture.
 
