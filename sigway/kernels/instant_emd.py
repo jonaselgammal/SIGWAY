@@ -63,8 +63,7 @@ def I_sq_IRD_LV(t, s, k, kmax, etaR):
     # directly with jax.scipy.special.sici (jit-able, differentiable).
     si, ci = sici(xR / 2.0)
     sici_factor = 4.0 * ci**2 + (jnp.pi - 2.0 * si) ** 2
-    result = (9.0 * t**4.0 * xR**8.0 * sici_factor) / 81920000.0
-    return 4.0 * result  # the factor of 4 comes from x_R^2/(x_R-x_R/2)^2
+    return (9.0 * t**4.0 * xR**8.0 * sici_factor) / 81920000.0
 
 
 # the resonant contribution when u+v ~ 1/c_s, or t = sqrt(3) - 1
@@ -79,10 +78,9 @@ def I_sq_IRD_res(t, s, k, kmax, etaR):
     fixed slice $t = \sqrt{3} - 1$, where the integrand is not smooth and must
     be treated separately.
 
-    Near the resonance the $\mathrm{Ci}$ function diverges logarithmically;
-    at the transition scale $x_R = k\,\eta_R$ it is approximated by
-    $\mathrm{Ci}(x_R/2) \approx 7.97727 / x_R$, which captures the dominant
-    behaviour for the $k$ values of interest.
+    The $\mathrm{Ci}^2$ factor of the resonance is replaced by its integral
+    over $t$, $7.97727 / x_R$, so the result is the weight of a delta
+    function at $t = \sqrt{3} - 1$.
 
     Used by [InstantEMDKernel][sigway.kernels.InstantEMDKernel] as the
     delta-function term at $t = \sqrt{3} - 1$.
@@ -114,8 +112,7 @@ def I_sq_IRD_res(t, s, k, kmax, etaR):
     num = 9 * (-5 + s**2 + 2 * t + t**2) ** 4 * xR**8
     den = 81920000 * (t - s + 1) ** 2 * (t + s + 1) ** 2
     ci_val = 7.97727 / xR
-    result = fudge * (num / den) * ci_val
-    return 4 * result  # the factor of 4 comes from x_R^2/(x_R-x_R/2)^2
+    return fudge * (num / den) * ci_val
 
 
 class InstantEMDKernel(Kernel):

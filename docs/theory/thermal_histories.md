@@ -174,9 +174,8 @@ $$
 $$
 
 so the resonance adds a single $s$ integral at $t=t_0$
-([Integration](integration.md#where-the-integrand-is-not-smooth)). Both parts
-are multiplied by $x_R^2/(x_R-x_R/2)^2 = 4$ in the code. The kernel depends on
-$k$ through $x_R$; `etaR` is its parameter.
+([Integration](integration.md#where-the-integrand-is-not-smooth)). The kernel
+depends on $k$ through $x_R$; `etaR` is its parameter.
 
 ### Gradual reheating
 

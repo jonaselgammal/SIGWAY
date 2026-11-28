@@ -109,4 +109,6 @@ nav:
       - Kernels: api/kernels.md
       - Integrators: api/integrators.md
       - Utilities: api/utils.md
-  - Changelog: changelog.md
+  - About:
+      - Citing and contributors: about/citing.md
+      - Changelog: about/changelog.md

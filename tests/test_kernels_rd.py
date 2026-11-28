@@ -23,7 +23,12 @@ from sigway.kernels import (
     InstantEMDKernel,
     PureMDKernel,
 )
+from scipy.special import sici
+
+from sigway.spectrum import OmegaGW
+from sigway.integrators import GaussLegendreIntegrator
 from _sigway_oracle import kernel_RD_text
+import _sigway_configs as C
 
 # (t, s) sample grid spanning sub- and super-resonance (t = sqrt(3)-1) regions.
 _T = np.geomspace(1e-2, 1e2, 60)
@@ -70,6 +75,39 @@ def test_instant_emd_kernel_class():
     assert kern.param_names == ("etaR",)
     assert np.allclose(kern.t_singular(2000.0), (np.sqrt(3.0) - 1.0,))
     assert np.isclose(kern.norm(1.0), 1.0 / 6.0)  # bare/CT default
+
+
+def test_instant_emd_matches_inomata():
+    """Omega_GW of InstantEMDKernel for a flat source cut at kmax equals the
+    closed forms of Inomata et al. 2019 (arXiv:1904.12879), Eqs. (B5) and
+    (B7) with Y = 2.3: the large-scale part at k << kmax and the resonant
+    part near the peak. In between (B5) uses a large-t approximation."""
+    cfg = C.ANALYTIC_CONFIGS["emd_imd2rd"]
+    As, kmax, etaR = cfg["params"]
+    model = OmegaGW(
+        C.perturbations_for("emd_imd2rd"),
+        C.kernel_for("emd_imd2rd"),
+        GaussLegendreIntegrator(k_max=lambda k, As, kmax, etaR: kmax),
+    )
+    kt = np.array([0.02, 0.05, 0.9, 1.0])  # k / kmax
+    got = np.array(model(jnp.array(kt * kmax / (2 * np.pi)), As, kmax, etaR))
+
+    xR, xm = kt * kmax * etaR, kmax * etaR
+    si, ci = sici(xR / 2)
+    poly = (
+        5376
+        - 17640 * kt
+        + 23760 * kt**2
+        - 16425 * kt**3
+        + 5825 * kt**4
+        - 847 * kt**5
+    )
+    ls = (4 * ci**2 + (np.pi - 2 * si) ** 2) / 86016000000 * xR**3 * xm**5
+    s0 = np.clip(2 * xm / xR - np.sqrt(3), 0.0, 1.0)
+    res = 2.3 * 2.30285 / 102400000 * np.sqrt(3) * xR**7
+    res *= s0 * (15 - 10 * s0**2 + 3 * s0**4)
+    ref = As**2 * (ls * poly + res)
+    np.testing.assert_allclose(got, ref, rtol=1e-2)
 
 
 def test_kernel_norm_override_and_error():

@@ -56,3 +56,5 @@ The whole pipeline is written in [JAX](https://jax.readthedocs.io): every model 
 - **[Guide](guide/model.md)**: how to use each part of a model.
 - **[Examples](examples/constant_w.md)**: worked cases for other thermal histories.
 - **[Theory](theory/index.md)**: the equations behind each part.
+- **[About](about/citing.md)**: how to cite SIGWAY, who develops it, and the
+  changelog.

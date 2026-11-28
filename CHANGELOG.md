@@ -54,6 +54,11 @@ This release breaks the 1.x API. The changes and how to update are below.
 - `FiniteTransitionKernel` returns $(\tilde k/H_f)^2\,\overline{I^2}$ and its
   `norm` no longer depends on the last kernel call.
 
+### Fixed
+
+- `InstantEMDKernel` was a factor 4 too large. It now agrees with the
+  closed forms of [Inomata et al. 2019](https://arxiv.org/abs/1904.12879).
+
 ### Removed
 
 - `OmegaGWjax` and `OmegaGWms` (public 1.0.x line). `sigway.ms_solver` is
