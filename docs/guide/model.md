@@ -28,7 +28,7 @@ omega = model(f, *theta)
 
 </div>
 
-The binned model `Binned_P_zeta` is the one exception: it is a complete model
+The binned model `BinnedOmegaGW` is the one exception: it is a complete model
 on its own, with the same call interface (see
 [Scalar perturbations](perturbations.md#binned)).
 

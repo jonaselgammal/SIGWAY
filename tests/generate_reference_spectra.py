@@ -30,7 +30,7 @@ import jax
 import jax.numpy as jnp
 
 # Local imports
-from sigway.single_field import SingleFieldPerturbations
+from sigway.perturbations import SingleFieldPerturbations
 
 # update jax to 64-bit mode
 jax.config.update("jax_enable_x64", True)

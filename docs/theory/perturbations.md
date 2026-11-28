@@ -65,7 +65,7 @@ $N=\ln a$ rather than conformal time):
 
 ## Binned spectrum
 
-`Binned_P_zeta` writes the spectrum as constant amplitudes in logarithmic bins
+`BinnedOmegaGW` writes the spectrum as constant amplitudes in logarithmic bins
 $[p_i, p_{i+1})$ (Eq. (3.4) of [arXiv:2501.11320](https://arxiv.org/abs/2501.11320)),
 
 $$

@@ -43,8 +43,7 @@ include = ["sigway*"]
 
 [tool.setuptools.package-data]
 sigway = [
-    "binning_coefficients/*.txt",
-    "binning_coefficients/*.h5",
+    "data/binned/*.txt",
     "special/data/*.npz",
 ]
 

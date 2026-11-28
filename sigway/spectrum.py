@@ -251,7 +251,7 @@ class OmegaGW:
 
         Not available when the perturbation spectrum requires a full numerical
         mode-function integration (e.g.
-        [SingleFieldPerturbations][sigway.single_field.SingleFieldPerturbations]).
+        [SingleFieldPerturbations][sigway.perturbations.SingleFieldPerturbations]).
 
         Parameters
         ----------
@@ -278,7 +278,7 @@ class OmegaGW:
         ValueError
             If the perturbation object does not support automatic
             differentiation (e.g.
-            [SingleFieldPerturbations][sigway.single_field.SingleFieldPerturbations]).
+            [SingleFieldPerturbations][sigway.perturbations.SingleFieldPerturbations]).
         """
         if not getattr(self.perturbations, "jittable", True):
             raise ValueError(

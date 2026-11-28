@@ -18,7 +18,7 @@ from sigway.spectrum import OmegaGW  # noqa: E402
 from sigway.integrators import GridIntegrator  # noqa: E402
 from sigway.kernels import RadiationKernel, Kernel  # noqa: E402
 from sigway.perturbations import AnalyticPerturbations  # noqa: E402
-from sigway.integrators import _integrate  # noqa: E402
+from sigway.integrators.base import _integrate  # noqa: E402
 
 
 def test_parameter_names_order():

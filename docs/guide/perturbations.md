@@ -48,7 +48,7 @@ potential below has a quasi-inflection point that enhances small-scale power
 while staying consistent with the CMB.
 
 ```python
-from sigway.single_field import SingleFieldPerturbations
+from sigway.perturbations import SingleFieldPerturbations
 
 def usr_potential(phi, a, lam, v, nfac):
     b = (1 + nfac) * (1 - a**2/3 + a**2/3 * (9/(2*a**2) - 1)**(2/3))
@@ -71,11 +71,11 @@ pzeta = usr_pert(k, *usr_params)
 The solver runs outside jax (`jittable = False`): a model with it is not
 compiled, and `model.jacobian` is not available. Solver settings and the
 consistency checks it runs are in the
-[API reference](../api/single_field.md).
+[API reference](../api/inflation.md).
 
 ## Binned
 
-`Binned_P_zeta` represents $\mathcal P_\zeta$ by free $\log_{10}$ amplitudes in
+`BinnedOmegaGW` represents $\mathcal P_\zeta$ by free $\log_{10}$ amplitudes in
 logarithmic $k$ bins. $\Omega_{\rm GW}$ is then a quadratic form in the
 amplitudes with precomputed coefficients, so there is no kernel and no $(s,t)$
 integral at call time. The coefficients are computed with the
@@ -84,9 +84,9 @@ during radiation domination. It is a complete model with the same interface
 as `OmegaGW`:
 
 ```python
-from sigway.binned_pzeta import Binned_P_zeta
+from sigway.binned import BinnedOmegaGW
 
-binned = Binned_P_zeta("binned", "Binned", nbins=100)
+binned = BinnedOmegaGW(nbins=100)
 binned.parameter_names              # ('A_0', 'A_1', ..., 'A_99')
 
 amps = [-4.0] * len(binned.parameter_names)

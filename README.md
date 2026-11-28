@@ -85,7 +85,7 @@ Swap in other physics by changing a component:
   singular points, so derivatives stay right when a resonance moves with a
   parameter.
 - **Mukhanov–Sasaki** $\mathcal{P}_\zeta$:
-  `sigway.single_field.SingleFieldPerturbations`.
+  `sigway.perturbations.SingleFieldPerturbations`.
 
 Upgrading from 1.x: see [CHANGELOG.md](CHANGELOG.md).
 

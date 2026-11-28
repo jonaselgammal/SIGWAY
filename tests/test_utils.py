@@ -6,6 +6,7 @@ import jax.numpy as jnp
 
 # Local
 from sigway import utils as ut
+from sigway.perturbations.inflation import common as kn
 
 # Load test data
 test_data = np.load(
@@ -33,7 +34,7 @@ class TestUnits(unittest.TestCase):
         """
 
         # compute the wavenumber ks from the e-folds N and H
-        ks = ut.wavenumber_from_efolds_si_units(N, H, 60, H[-1])
+        ks = kn.wavenumber_from_efolds_si_units(N, H, 60, H[-1])
 
         # check that the output is correct
         self.assertAlmostEqual(np.sum(1 - k_vals / ks), 0.0, places=14)
@@ -45,7 +46,7 @@ class TestUnits(unittest.TestCase):
         """
 
         # compute the wavenumber ks from the e-folds N and H
-        NN = ut.efolds_from_wavenumber_si_units(k_vals, H, 60, H[-1])
+        NN = kn.efolds_from_wavenumber_si_units(k_vals, H, 60, H[-1])
 
         # check that the output is correct
         self.assertAlmostEqual(np.sum(NN - N), 0.0, places=15)
@@ -56,7 +57,7 @@ class TestUnits(unittest.TestCase):
         """
 
         # compute H for some values of the the wavenumber kk
-        H_k = ut.H_from_wavenumber(kk, N, H, 60, H[-1])
+        H_k = kn.H_from_wavenumber(kk, N, H, 60, H[-1])
 
         # check that the output is correct
         self.assertEqual(np.sum(1 - H_k / HH), 0.0)

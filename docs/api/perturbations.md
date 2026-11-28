@@ -15,6 +15,5 @@ The primordial curvature power spectrum $\mathcal{P}_\zeta(k)$. Usage is in the
     options:
       heading_level: 3
 
-For the single-field (Mukhanov–Sasaki) spectrum, see
-[`SingleFieldPerturbations`][sigway.single_field.SingleFieldPerturbations] in
-[sigway.single_field](single_field.md).
+Spectra from solving a model of inflation are on
+[sigway.perturbations.inflation](inflation.md).

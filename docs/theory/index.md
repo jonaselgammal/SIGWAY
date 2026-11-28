@@ -123,7 +123,7 @@ How the double integral is evaluated is on [Integration](integration.md).
 |---|---|
 | `AnalyticPerturbations` | any closed form |
 | `SingleFieldPerturbations` | single-field inflation, Mukhanov-Sasaki solver |
-| `Binned_P_zeta` | free amplitudes in $k$ bins |
+| `BinnedOmegaGW` | free amplitudes in $k$ bins |
 
 | kernel | history | parameters | not smooth at |
 |---|---|---|---|

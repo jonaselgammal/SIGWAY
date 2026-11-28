@@ -17,8 +17,11 @@ import numpy as np
 import jax
 import jax.numpy as jnp
 
-from sigway.single_field import SingleFieldPerturbations
-from sigway.utils import efolds_from_wavenumber_si_units, H_from_wavenumber
+from sigway.perturbations import SingleFieldPerturbations
+from sigway.perturbations.inflation.common import (
+    efolds_from_wavenumber_si_units,
+    H_from_wavenumber,
+)
 
 jax.config.update("jax_enable_x64", True)
 

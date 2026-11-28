@@ -44,5 +44,5 @@ The fixtures use the paper's own $(s,t)$ grids through `GridIntegrator`.
 - The eMD fixture is validated only for $0.5$–$1\,k_{\max}$: the paper's
   100-point geomspace $t$ grid under-resolves the IR tail. Use
   `GaussLegendreIntegrator(k_max=...)` for sharp cutoffs.
-- `Binned_P_zeta` uses precomputed coefficients and is not cross-checked
+- `BinnedOmegaGW` uses precomputed coefficients and is not cross-checked
   against the integrator.

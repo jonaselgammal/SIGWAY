@@ -23,8 +23,8 @@ from sigway.spectrum import OmegaGW  # noqa: E402
 from sigway.integrators import (  # noqa: E402
     GaussLegendreIntegrator,
     SimpsonIntegrator,
-    _integrate,
 )
+from sigway.integrators.base import _integrate  # noqa: E402
 from sigway.kernels import (  # noqa: E402
     ConstantWKernel,
     InstantEMDKernel,

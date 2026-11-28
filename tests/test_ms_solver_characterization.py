@@ -1,10 +1,8 @@
 """Characterization (golden-value) tests for the Mukhanov-Sasaki solver.
 
-These lock the *current* numerical behaviour of ``SingleFieldSolver`` so the
-planned refactor (merging the solver into ``SingleFieldPerturbations``, deduping
-``run``/``__call__`` and ``run_perturbations``/``_mode_history``, moving the EOM
-cores to staticmethods, extracting the diagnostics/plots) can be shown to be
-behaviour-preserving. They are snapshots, not physics assertions -- the physics
+These lock the numerical behaviour of ``SingleFieldPerturbations`` so a
+refactor of the solver can be shown to be behaviour-preserving. They are
+snapshots, not physics assertions -- the physics
 lives in ``test_ms_solver.py`` and ``test_omega_gw_regression.py``.
 
 Two anchor potentials, both already validated elsewhere in the suite:
@@ -24,7 +22,7 @@ import pytest
 import jax
 import jax.numpy as jnp
 
-from sigway.single_field import SingleFieldPerturbations
+from sigway.perturbations import SingleFieldPerturbations
 import _sigway_configs as C
 
 jax.config.update("jax_enable_x64", True)

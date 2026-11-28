@@ -1,6 +1,6 @@
 # Binned spectrum
 
-`Binned_P_zeta` describes $\mathcal P_\zeta$ by constant amplitudes in
+`BinnedOmegaGW` describes $\mathcal P_\zeta$ by constant amplitudes in
 logarithmic bins (see [Scalar perturbations](../guide/perturbations.md#binned)).
 Here a log-normal peak is projected onto 10, 20, 50 and 100 bins and the
 resulting $\Omega_{\rm GW}$ is compared with the exact one. Like the
@@ -14,7 +14,7 @@ import jax.numpy as jnp
 from sigway.spectrum import OmegaGW
 from sigway.kernels import RadiationKernel
 from sigway.perturbations import AnalyticPerturbations
-from sigway.binned_pzeta import Binned_P_zeta
+from sigway.binned import BinnedOmegaGW
 
 
 def pzeta_lognormal(k, logAs, logDelta, logks):
@@ -33,15 +33,15 @@ exact = OmegaGW(
 )(f, *theta)
 ```
 
-The bins are $[p_i, p_{i+1})$ with lower edges `fp`, in units of
+The bins are $[p_i, p_{i+1})$ with lower edges `edges`, in units of
 $k = 2\pi f$. Each amplitude is the spectrum at the logarithmic centre of its
 bin:
 
 ```python
 binned = {}
 for nbins in (10, 20, 50, 100):
-    model = Binned_P_zeta("binned", "Binned", nbins=nbins)
-    centres = model.fp * jnp.sqrt(model.fp[1] / model.fp[0])
+    model = BinnedOmegaGW(nbins=nbins)
+    centres = model.edges * jnp.sqrt(model.edges[1] / model.edges[0])
     amps = jnp.log10(pzeta_lognormal(centres, *theta))
     binned[nbins] = model(f, *amps)
 ```

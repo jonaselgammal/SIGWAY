@@ -30,7 +30,7 @@ from sigway.spectrum import OmegaGW
 from sigway.integrators import GridIntegrator
 from sigway.perturbations import AnalyticPerturbations
 from sigway.kernels import RadiationKernel, InstantEMDKernel
-from sigway.single_field import SingleFieldPerturbations
+from sigway.perturbations import SingleFieldPerturbations
 
 jax.config.update("jax_enable_x64", True)
 

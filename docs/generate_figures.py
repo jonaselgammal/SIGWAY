@@ -28,8 +28,8 @@ from sigway.spectrum import OmegaGW
 from sigway.integrators import GaussLegendreIntegrator
 from sigway.kernels import RadiationKernel, InstantEMDKernel, ConstantWKernel
 from sigway.perturbations import AnalyticPerturbations
-from sigway.single_field import SingleFieldPerturbations
-from sigway.binned_pzeta import Binned_P_zeta
+from sigway.perturbations import SingleFieldPerturbations
+from sigway.binned import BinnedOmegaGW
 
 matplotlib.use("Agg")
 warnings.simplefilter("ignore")
@@ -163,8 +163,8 @@ exact_b = OmegaGW(
 )(f_b, *theta_b)
 binned_b = {}
 for n in nbins_list:
-    bm = Binned_P_zeta("binned", "Binned", nbins=n)
-    centres = bm.fp * jnp.sqrt(bm.fp[1] / bm.fp[0])
+    bm = BinnedOmegaGW(nbins=n)
+    centres = bm.edges * jnp.sqrt(bm.edges[1] / bm.edges[0])
     amps = jnp.log10(pzeta_lognormal(centres, *theta_b))
     binned_b[n] = bm(f_b, *amps)
 

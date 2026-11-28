@@ -16,7 +16,7 @@ from sigway.perturbations import (  # noqa: E402
     ScalarPerturbations,
     AnalyticPerturbations,
 )
-from sigway.single_field import SingleFieldPerturbations  # noqa: E402
+from sigway.perturbations import SingleFieldPerturbations  # noqa: E402
 from _sigway_configs import pzeta_ln  # noqa: E402
 
 

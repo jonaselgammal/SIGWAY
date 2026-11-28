@@ -8,28 +8,17 @@ Mukhanov-Sasaki mode equation for each comoving wavenumber (Bunch-Davies vacuum
 $\to$ super-horizon freeze-out), giving
 $\mathcal{P}_\zeta(k) = k^3 |\zeta_k|^2 / (2\pi^2)$.
 
-[SingleFieldPerturbations][sigway.single_field.SingleFieldPerturbations] exposes
-the result through the standard
+[SingleFieldPerturbations][sigway.perturbations.SingleFieldPerturbations]
+exposes the result through the
 [ScalarPerturbations][sigway.perturbations.ScalarPerturbations] interface, so
-the GW integrator treats a numerically-solved spectrum exactly like an
-analytic one.
-
-Public API
-----------
-- [SingleFieldPerturbations][sigway.single_field.SingleFieldPerturbations]
-- [SolverOptions][sigway.single_field.SolverOptions]
-- [ConsistencyError][sigway.single_field.ConsistencyError]
+the integrator treats a numerically solved spectrum like an analytic one.
 """
 
-__all__ = ["SingleFieldPerturbations", "SolverOptions", "ConsistencyError"]
+import warnings
+from functools import partial
 
-# Global
 import jax
 from jax import numpy as jnp
-
-import warnings
-from collections import namedtuple
-
 from diffrax import (
     diffeqsolve,
     ODETerm,
@@ -40,34 +29,23 @@ from diffrax import (
     backward_hermite_coefficients,
     CubicInterpolation,
 )
-
-
-from functools import partial
-
 from scipy.interpolate import CubicSpline
 import matplotlib.pyplot as plt
 from matplotlib.ticker import LogLocator, NullFormatter, FormatStrFormatter
 
-# Local
 from sigway.constants import CMB_means, CMB_cov
-from sigway.perturbations import ScalarPerturbations
-from sigway.utils import (
+from sigway.perturbations.base import ScalarPerturbations
+from sigway.perturbations.inflation.common import (
+    ConsistencyError,
+    DEFAULT_BACKGROUND_OPTS,
+    DEFAULT_PERTURBATION_OPTS,
+    _merge_solver_opts,
     efolds_from_wavenumber_si_units,
     H_from_wavenumber,
     wavenumber_from_efolds_si_units,
 )
 
 jax.config.update("jax_enable_x64", True)
-
-
-class ConsistencyError(Exception):
-    r"""Raised when the model fails a physical self-consistency check.
-
-    Typical causes: the background trajectory produces too few e-folds to
-    reach the CMB pivot scale, or the horizon-crossing e-fold $N_k$ is so
-    early that there is insufficient room to initialise the Bunch-Davies
-    vacuum $N_{\mathrm{sub}}$ e-folds before crossing.
-    """
 
 
 def _background_rhs(phi, dphidN, h, ud):
@@ -408,65 +386,6 @@ def _mode_pzeta(
     return Pzeta_by_V0
 
 
-SolverOptions = namedtuple(
-    "SolverOptions", ["rtol", "atol", "max_steps", "dt0", "saveat"]
-)
-SolverOptions.__doc__ = r"""Numerical settings for the adaptive ODE
-integrator (diffrax Tsit5).
-
-    One instance is used for the background solver and a separate one for the
-    perturbation solver; both are configured via the
-    ``background_solver_opts`` and ``perturbation_solver_opts`` arguments of
-    [SingleFieldPerturbations][sigway.single_field.SingleFieldPerturbations].
-
-    Attributes
-    ----------
-    rtol : float
-        Relative error tolerance for the adaptive (PID) step-size controller.
-        Tighter values increase accuracy at the cost of more ODE steps.
-    atol : float
-        Absolute error tolerance for the adaptive step-size controller.
-    max_steps : int
-        Maximum number of ODE steps allowed before the integrator gives up.
-        Increase this for potentials with sharp features or very long
-        inflation.
-    dt0 : float
-        Initial step size in e-folds $\Delta N$.
-    saveat : diffrax.SaveAt
-        Specification of which solution points to store.  The default
-        ``SaveAt(steps=True)`` retains every adaptive step (needed for the
-        background); ``SaveAt(t1=True)`` stores only the final value (used
-        for the perturbation solver to save memory).
-    """
-
-
-# Default ODE-solver settings, used unless overridden via the
-# background_solver_opts / perturbation_solver_opts constructor arguments.  The
-# background keeps every adaptive step (needed to interpolate the trajectory);
-# the perturbation solver stores only the final mode amplitude to save memory.
-DEFAULT_BACKGROUND_OPTS = SolverOptions(
-    rtol=1e-8, atol=1e-8, max_steps=100_000, dt0=1e-3,
-    saveat=SaveAt(steps=True),
-)
-DEFAULT_PERTURBATION_OPTS = SolverOptions(
-    rtol=1e-6, atol=1e-6, max_steps=1_000_000, dt0=1e-3,
-    saveat=SaveAt(t1=True),
-)
-
-
-def _merge_solver_opts(defaults, overrides, label):
-    """Apply an ``overrides`` dict on top of a default ``SolverOptions``.
-
-    Returns ``defaults`` with the given fields replaced.  Unknown keys raise a
-    ``ValueError`` naming the offending option (``namedtuple._replace`` already
-    rejects them; we just wrap it with a clearer message).
-    """
-    try:
-        return defaults._replace(**(overrides or {}))
-    except (ValueError, TypeError) as exc:
-        raise ValueError(f"Invalid options in {label}_solver_opts: {exc}")
-
-
 class SingleFieldPerturbations(ScalarPerturbations):
     r"""Primordial scalar power spectrum $\mathcal{P}_\zeta(k)$ from
     single-field inflation.
@@ -533,7 +452,7 @@ class SingleFieldPerturbations(ScalarPerturbations):
         affects the returned spectrum.  Default ``False``.
     background_solver_opts, perturbation_solver_opts : dict, optional
         Override any field of the default
-        [SolverOptions][sigway.single_field.SolverOptions] for the background /
+        [SolverOptions][sigway.perturbations.SolverOptions] for the background /
         perturbation ODE integrator.  Background defaults: ``rtol=atol=1e-8``,
         ``max_steps=100000``, ``dt0=1e-3``, ``saveat=SaveAt(steps=True)``;
         perturbation defaults: ``rtol=atol=1e-6``, ``max_steps=1000000``,
@@ -544,7 +463,7 @@ class SingleFieldPerturbations(ScalarPerturbations):
     Ultra-slow-roll model with a near-inflection-point potential:
 
     >>> import jax.numpy as jnp
-    >>> from sigway.single_field import SingleFieldPerturbations
+    >>> from sigway.perturbations import SingleFieldPerturbations
     >>> def V(phi, a, lam, v, nfac):
     ...     b = (1+nfac)*(1 - a**2/3 + a**2/3*(9/(2*a**2)-1)**(2/3))
     ...     x = phi/v
@@ -770,8 +689,16 @@ class SingleFieldPerturbations(ScalarPerturbations):
             saveat=SaveAt(steps=True)
         )
         sol = _solve_mode(
-            self.Ud, self.Udd, phiIn, dphidN_in, hIn, Nin, Nout, lograt,
-            params, solver_opts,
+            self.Ud,
+            self.Udd,
+            phiIn,
+            dphidN_in,
+            hIn,
+            Nin,
+            Nout,
+            lograt,
+            params,
+            solver_opts,
         )
         return sol, lograt
 
@@ -841,9 +768,7 @@ class SingleFieldPerturbations(ScalarPerturbations):
             Slow-roll approximation to $\mathcal{P}_\zeta$.
         """
         return (
-            self.V(self.phi0, *params)
-            * h**2
-            / (8 * jnp.pi**2 * dphidN**2 / 2)
+            self.V(self.phi0, *params) * h**2 / (8 * jnp.pi**2 * dphidN**2 / 2)
         )
 
     def epsilon_h(self, dphidN):

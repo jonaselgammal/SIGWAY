@@ -28,12 +28,21 @@ This release breaks the 1.x API. The changes and how to update are below.
   $w$, early matter domination, the binned spectrum), Theory with the
   equations of each kernel, and the API reference.
 - From the public 1.0.x line: `sigway.kernels` is a package with one module
-  per era, physical constants live in `sigway.constants`, the
-  Mukhanov-Sasaki solver is `sigway.single_field.SingleFieldPerturbations`,
-  and `OmegaGW(..., interp_grid=..., interp="linear"|"loglog")` integrates on
-  a coarse grid and interpolates.
+  per era, physical constants live in `sigway.constants`, and
+  `OmegaGW(..., interp_grid=..., interp="linear"|"loglog")` integrates on a
+  coarse grid and interpolates.
 
 ### Changed
+
+- Package layout: `sigway.integrators` and `sigway.perturbations` are
+  packages like `sigway.kernels`. The Mukhanov-Sasaki solver lives in
+  `sigway.perturbations.inflation` and is imported from
+  `sigway.perturbations`. Imports from `sigway.integrators` are unchanged.
+- The binned model is `sigway.binned.BinnedOmegaGW(nbins=50, norm="RD",
+  path_to_C=None)`. The `model_name` and `model_label` arguments, the
+  `template`, `dtemplate_default` and `d1` methods and the `parameterNames`
+  dict are gone; use `__call__`, `jacobian` and `parameter_names`. The bin
+  edges are `edges` (was `fp`), the table grid `k_table` (was `fk`).
 
 - `OmegaGW(perturbations, kernel, integrator=None, ...)`: the `s=` and `t=`
   arguments are gone. Without an integrator the default is
@@ -56,13 +65,23 @@ This release breaks the 1.x API. The changes and how to update are below.
 
 ### Fixed
 
+- The binned model's `jacobian` returned $\partial\Omega_{\rm GW}/\partial A_i$
+  instead of the derivative in its parameters $\theta_i = \log_{10}A_i$,
+  i.e. it was missing a factor $\ln 10\,A_i$ per column. It is now computed
+  by automatic differentiation.
+- The binned model interpolated $\log\Omega_{\rm GW}$ linearly in $k$
+  between its table points, not in $\log k$ as documented. Values at the
+  table points are unchanged.
+
 - `InstantEMDKernel` was a factor 4 too large. It now agrees with the
   closed forms of [Inomata et al. 2019](https://arxiv.org/abs/1904.12879).
 
 ### Removed
 
-- `OmegaGWjax` and `OmegaGWms` (public 1.0.x line). `sigway.ms_solver` is
-  a deprecated shim for `sigway.single_field`.
+- `OmegaGWjax` and `OmegaGWms` (public 1.0.x line), and `sigway.ms_solver`.
+- `sigway.single_field`, `sigway.binned_pzeta` and
+  `sigway.interactive_plot_pzeta`; the k, N and H conversions moved from
+  `sigway.utils` to `sigway.perturbations.inflation.common`.
 - `utils.simpson_uniform`, `utils.simpson_nonuniform` and their helpers;
   `integrators.simpson_weights_uniform` / `simpson_weights_nonuniform`
   give the weights.
@@ -81,6 +100,11 @@ This release breaks the 1.x API. The changes and how to update are below.
 | `kernel.resonant_t` | `kernel.t_singular(*params)` |
 | a custom `norm` of $1/12$ | $1/6$, since `polynomial` lost its factor 2 |
 | `OmegaGW(..., f=f, upsample=True)` | `OmegaGW(..., interp_grid=f)` |
+| `from sigway.single_field import SingleFieldPerturbations` | `from sigway.perturbations import SingleFieldPerturbations` |
+| `from sigway.binned_pzeta import Binned_P_zeta` | `from sigway.binned import BinnedOmegaGW` |
+| `Binned_P_zeta(name, label, nbins=n)` | `BinnedOmegaGW(nbins=n)` |
+| `model.template(f, *theta)`, `model.d1(i, f, *theta)` | `model(f, *theta)`, `model.jacobian(f, theta)[:, i]` |
+| `model.fp`, `model.fk` | `model.edges`, `model.k_table` |
 
 ## 1.0.1 and earlier
 

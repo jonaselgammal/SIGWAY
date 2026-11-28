@@ -110,8 +110,8 @@ nav:
       - Overview: api/index.md
       - Spectrum: api/spectrum.md
       - Scalar perturbations: api/perturbations.md
-      - Single-field solver: api/single_field.md
-      - Binned: api/binned_pzeta.md
+      - Inflation: api/inflation.md
+      - Binned: api/binned.md
       - Kernels: api/kernels.md
       - Integrators: api/integrators.md
       - Utilities: api/utils.md

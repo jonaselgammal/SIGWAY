@@ -32,7 +32,7 @@ The whole pipeline is written in [JAX](https://jax.readthedocs.io): every model 
   Mukhanov–Sasaki solver: give it an inflaton potential $V(\phi)$ and it
   integrates the background **and** the mode equations to produce
   $\mathcal{P}_\zeta$ — e.g. ultra-slow-roll quasi-inflection-point models.
-- **Binned / model-independent reconstruction.** `Binned_P_zeta` represents
+- **Binned / model-independent reconstruction.** `BinnedOmegaGW` represents
   $\mathcal{P}_\zeta$ as free amplitudes in $k$-bins — a template-free way to fit or
   forecast the spectrum, exposing the same `parameter_names` / `jacobian` interface as
   everything else.

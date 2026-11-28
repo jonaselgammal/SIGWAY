@@ -17,7 +17,7 @@ from sigway.spectrum import OmegaGW
 from sigway.integrators import GridIntegrator
 from sigway.kernels import RadiationKernel, get_u, get_v
 from sigway.perturbations import AnalyticPerturbations
-from sigway.single_field import SingleFieldPerturbations
+from sigway.perturbations import SingleFieldPerturbations
 import _sigway_configs as C
 import _sigway_oracle as oracle
 

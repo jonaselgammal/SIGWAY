@@ -1,10 +1,9 @@
 """Physical constants and fixed cosmological parameters used across SIGWAY.
 
-Single, documented source of truth for the numerical constants that were
-previously scattered across ``utils.py``, ``kernels.py`` and
-``binned_pzeta.py``.  Names follow the physics notation used in the literature
-(e.g. ``c``, ``M_p``) rather than PEP 8 upper-case, so that formulae that use
-them stay readable; constants with no canonical single-letter form
+Single, documented source of truth for the numerical constants used across
+the package.  Names follow the physics notation used in the literature (e.g.
+``c``, ``M_p``) rather than PEP 8 upper-case, so that formulae that use them
+stay readable; constants with no canonical single-letter form
 (``RD_EOS``, ``RD_SOUND_SPEED``) are upper-case.
 """
 
