@@ -1,9 +1,8 @@
 # sigway.binned_pzeta
 
-A **model-independent** spectrum: $\mathcal{P}_\zeta(k)$ is represented as free
-$\log_{10}$ amplitudes in $k$-bins. `Binned_P_zeta` returns $\Omega_{\mathrm{GW}}$ directly
-from precomputed coefficients (no kernel, no $(s,t)$ integral) but exposes the same
-interface as [OmegaGW][sigway.spectrum.OmegaGW].
+$\mathcal{P}_\zeta(k)$ as free amplitudes in $k$ bins, with $\Omega_{\mathrm{GW}}$ from
+precomputed coefficients. See [Theory: scalar perturbations](../theory/perturbations.md#binned-spectrum)
+and the [guide](../guide/perturbations.md#binned).
 
 ## Model
 

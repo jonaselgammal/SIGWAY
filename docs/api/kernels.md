@@ -1,9 +1,9 @@
 # sigway.kernels
 
-The **kernel** is the time-integrated transfer function $\overline{I^2}$ — how efficiently
-a scalar configuration sources gravitational waves in a given expansion era. Swap the
-kernel to change the cosmology. What each kernel assumes is on
-[Thermal histories](../theory/thermal_histories.md), including how to write your own.
+Thermal histories. The equations are on
+[Theory: thermal histories](../theory/thermal_histories.md), usage in the
+[guide](../guide/thermal_histories.md), and the kernel protocol in
+[Writing your own components](../guide/extending.md#a-kernel).
 
 ## Kernel classes
 

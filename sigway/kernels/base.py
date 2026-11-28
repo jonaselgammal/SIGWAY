@@ -154,12 +154,14 @@ class Kernel:
     wave-number $k$ during a particular cosmological expansion era.  The
     energy density spectrum is
 
-    $$\Omega_{\rm GW}(k) = \mathcal{N}(k) \int_0^\infty dt \int_{-1}^{1} ds\;
-      \overline{I^2}(t, s, k)\; \mathcal{P}_\zeta(k\,u)\,
+    $$\Omega_{\rm GW}(k) = \mathcal{N}(k) \int_0^\infty dt \int_0^1 ds\;
+      \mathcal{G}(t, s)\,\overline{I^2}(t, s, k)\; \mathcal{P}_\zeta(k\,u)\,
       \mathcal{P}_\zeta(k\,v),$$
 
-    where $\mathcal{N}(k)$ is the normalisation returned by `norm` and
-    $\mathcal{P}_\zeta$ is the dimensionless scalar power spectrum.
+    where $\mathcal{G}$ is the geometric factor
+    ([polynomial][sigway.kernels.polynomial]), $\mathcal{N}(k)$ the
+    normalisation returned by `norm` and $\mathcal{P}_\zeta$ the
+    dimensionless scalar power spectrum.
 
     Concrete subclasses implement `overline_Isq` and set `param_names`. A
     kernel that is not smooth in $t$ (a step, a logarithm or an integrable

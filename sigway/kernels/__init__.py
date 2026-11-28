@@ -12,7 +12,7 @@ The integral is carried out in the rescaled momenta $s$ and $t$, related to the
 momentum ratios $u = p/k$ and $v = q/k$ by $u=(t+s+1)/2$ and $v=(t-s+1)/2$
 (inverting Eq. (4.19) of
 [arXiv:2501.11320](https://arxiv.org/abs/2501.11320)). See
-[Theory: the kernel](../theory/index.md#the-kernel).
+[Theory: thermal histories](../theory/thermal_histories.md).
 
 This package provides the [Kernel][sigway.kernels.Kernel] classes — one per
 expansion era, one module each — and the closed-form functions they evaluate.

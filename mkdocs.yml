@@ -79,19 +79,29 @@ nav:
   - Home: index.md
   - Getting started:
       - Installation: getting-started/installation.md
-      - Simple example: examples/simple_example.md
-      - Components tour: examples/advanced_example.md
+      - Quickstart: getting-started/quickstart.md
+  - Guide:
+      - How a model is built: guide/model.md
+      - Scalar perturbations: guide/perturbations.md
+      - Thermal histories: guide/thermal_histories.md
+      - Integration: guide/integration.md
+      - Inference and differentiation: guide/inference.md
+      - Writing your own components: guide/extending.md
+  - Examples:
       - Constant equation of state: examples/constant_w.md
-      - Gradual reheating: examples/finite_transition.md
-  - Theory & modelling:
+      - Early matter domination: examples/early_matter.md
+  - Theory:
       - Overview: theory/index.md
+      - Scalar perturbations: theory/perturbations.md
       - Thermal histories: theory/thermal_histories.md
+      - Integration: theory/integration.md
+      - Non-Gaussianity: theory/non_gaussianity.md
   - API reference:
       - Overview: api/index.md
-      - Spectrum (OmegaGW): api/spectrum.md
-      - Perturbations: api/perturbations.md
+      - Spectrum: api/spectrum.md
+      - Scalar perturbations: api/perturbations.md
+      - Single-field solver: api/single_field.md
+      - Binned: api/binned_pzeta.md
       - Kernels: api/kernels.md
       - Integrators: api/integrators.md
-      - Binned: api/binned_pzeta.md
-      - Single-field solver: api/single_field.md
       - Utilities: api/utils.md

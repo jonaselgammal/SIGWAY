@@ -1,8 +1,7 @@
 # sigway.perturbations
 
-The primordial curvature power spectrum $\mathcal{P}_\zeta(k)$. Choose one of the
-implementations — or subclass the base — and hand it to
-[OmegaGW][sigway.spectrum.OmegaGW].
+The primordial curvature power spectrum $\mathcal{P}_\zeta(k)$. Usage is in the
+[guide](../guide/perturbations.md).
 
 ## Base class
 

@@ -39,7 +39,7 @@ The whole pipeline is written in [JAX](https://jax.readthedocs.io): every model 
 - **Different thermal histories.** Switch the source era by swapping the kernel:
   radiation domination, a constant equation of state $w$, or an early matter-dominated
   era ending in a sudden or a gradual transition to radiation. See
-  [Thermal histories](theory/thermal_histories.md).
+  [Thermal histories](guide/thermal_histories.md).
 - **Built for inference.** Models are `jit`-compiled and differentiable: one ordered
   parameter vector plus a `.jacobian` (forward-mode autodiff, with finite differences
   for non-smooth knobs such as a source cutoff) gives Fisher forecasts directly. The
@@ -51,7 +51,8 @@ The whole pipeline is written in [JAX](https://jax.readthedocs.io): every model 
 
 ## Where to start
 
-- **[Installation](getting-started/installation.md)** — get it running.
-- **[Simple example](examples/simple_example.ipynb)** — the minimum to get a spectrum.
-- **[Advanced example](examples/advanced_example.ipynb)** — a tour of the components.
-- **[Theory & modelling](theory/index.md)** — the physics, and which knob means what.
+- **[Installation](getting-started/installation.md)**, then the
+  **[Quickstart](getting-started/quickstart.md)**: a spectrum in a few lines.
+- **[Guide](guide/model.md)**: how to use each part of a model.
+- **[Examples](examples/constant_w.md)**: worked cases for other thermal histories.
+- **[Theory](theory/index.md)**: the equations behind each part.

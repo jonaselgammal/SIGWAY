@@ -55,7 +55,7 @@ class OmegaGW:
         cosmological background during GW production (radiation domination,
         early matter domination, …) and carries the overall normalisation. See
         [RadiationKernel][sigway.kernels.RadiationKernel] and
-        [Theory: the kernel](../theory/index.md#the-kernel).
+        [Theory: thermal histories](../theory/thermal_histories.md).
     integrator : Integrator, optional
         Quadrature over $(s, t)$. Defaults to
         [SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] with its
