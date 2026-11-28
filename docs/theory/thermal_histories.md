@@ -1,147 +1,197 @@
 # Thermal histories
 
-The kernel $\overline{I^2}$ is where the expansion history enters. This page
-lists the kernels SIGWAY ships, what each assumes, its parameters and its
-conventions. The master formula and the $(s,t)$ variables are on the
-[theory page](index.md).
+The expansion history enters through the kernel $\overline{I^2}$. This page
+gives the kernel of each history SIGWAY ships, in the form the code evaluates.
+Usage is in the [guide](../guide/thermal_histories.md).
 
-| kernel | era | parameters | $k$-dependent | singular points | default norm |
-|---|---|---|---|---|---|
-| `RadiationKernel` | radiation domination | — | no | $t=\sqrt3-1$ | `'RD'` |
-| `ConstantWKernel` | constant $w$ | `w` | through the norm | $t=1/\sqrt w-1$ | `'RD'` |
-| `InstantEMDKernel` | early matter, sudden reheating | `etaR` | yes | $t=\sqrt3-1$ (+ delta term) | `'CT'` |
-| `FiniteTransitionKernel` | early matter, gradual reheating | `beta_tilde`, `T_R` | yes | $t=\sqrt3-1$ | present-day $h^2$ |
-| `PureMDKernel` | eternal matter domination (reference) | — | no | — | `'CT'` |
+## The kernel
 
-## Normalisation
-
-`OmegaGW` returns
+The tensor mode is sourced by products of the Newtonian potential $\Phi$ of two
+scalar modes with momenta $uk$ and $vk$. With the Green's function of the
+tensor equation,
 
 $$
-\Omega_{\rm GW}(k) = \mathcal N(k) \int_0^\infty\!\mathrm dt \int_0^1\!\mathrm ds\;
-\mathcal G(t,s)\,\overline{I^2}(t,s,k)\,\mathcal P_\zeta(uk)\,\mathcal P_\zeta(vk),
+G_k''(\eta,\bar\eta) + \left(k^2 - \frac{a''}{a}\right)G_k(\eta,\bar\eta)
+= \delta(\eta-\bar\eta),
 $$
 
-with $\mathcal G$ the geometric factor ([polynomial][sigway.kernels.polynomial])
-and $\mathcal N$ the kernel's `norm`. The presets are
+the solution is written as
 
-- `'CT'` / `'bare'`: $\mathcal N = 1/6$, the energy fraction at the time the
-  kernel refers to;
-- `'RD'`: $\mathcal N = c_g\,\Omega_{r,0}h^2/6$, i.e. $\Omega_{\rm GW}h^2$
-  today for a source in radiation domination.
+$$
+h_k(\eta) \propto \zeta_{uk}\,\zeta_{vk}\, I(u,v,x),\qquad
+I(u,v,x) = \int_0^{x}\mathrm d\bar x\;\frac{a(\bar\eta)}{a(\eta)}\,
+k\,G_k(\eta,\bar\eta)\,f(u,v,\bar x),
+$$
 
-A float or a callable `norm(k)` replaces the preset.
+where the source function $f$ is quadratic in $\Phi$ and its derivative, and
+$\Phi$ obeys (adiabatic perturbations, no anisotropic stress)
+
+$$
+\Phi'' + 3\mathcal H\,(1+c_s^2)\,\Phi' + c_s^2k^2\,\Phi = 0 .
+$$
+
+$\overline{I^2}$ is $I^2$ averaged over the GW oscillations. Both $G_k$ and
+$\Phi$ depend on the history, which is why the kernel does. The kernel objects
+return $(k/\mathcal H)^2\,\overline{I^2}$ at a time when the source has
+decayed and this combination is constant; the [master formula](index.md)
+then needs only the normalisation $\mathcal N$. A review of the formalism for
+general $w$ is
+[Domènech (2021)](https://arxiv.org/abs/2109.01398).
 
 ## Radiation domination
 
-`RadiationKernel` is the closed-form late-time kernel of
-[Kohri & Terada (2018)](https://arxiv.org/abs/1804.08577), in the form of
-Eqs. (4.21)–(4.22) of [arXiv:2501.11320](https://arxiv.org/abs/2501.11320).
-It is independent of $k$. At $u+v = 1/c_s = \sqrt3$, i.e. $t = \sqrt3-1$, the
-scalar modes resonate with the tensor: the kernel has a logarithmic
-divergence and switches on a $\pi^2$ term there. The integrators split the
-$t$ integral at that point.
+With $c_s^2 = 1/3$ the kernel has a closed form
+([Kohri & Terada 2018](https://arxiv.org/abs/1804.08577), Eq. (26); Eqs.
+(4.21)–(4.22) of [arXiv:2501.11320](https://arxiv.org/abs/2501.11320)):
+
+$$
+\overline{I^2_{\rm RD}}(u,v,x\to\infty) = \frac{1}{2x^2}\,I_A^2\left(I_B^2+I_C^2\right),
+$$
+
+$$
+I_A = \frac{3(u^2+v^2-3)}{4u^3v^3},\qquad
+I_B = -4uv + (u^2+v^2-3)\ln\left|\frac{3-(u+v)^2}{3-(u-v)^2}\right|,\qquad
+I_C = \pi\,(u^2+v^2-3)\,\Theta\!\left(u+v-\sqrt3\right).
+$$
+
+Since $\mathcal H = 1/\eta$, `RadiationKernel` returns
+$x^2\,\overline{I^2_{\rm RD}}$, which is independent of $k$. The logarithm
+diverges and $I_C$ switches on at $u+v=\sqrt3$, the resonance $t=\sqrt3-1$.
 
 ## Constant equation of state
 
-`ConstantWKernel` is the kernel for GWs induced during an era with constant
-$w = p/\rho \in (0, 1)$ and adiabatic sound speed $c_s = \sqrt w$
-([Domènech 2019](https://arxiv.org/abs/1912.05583)). It is built from
-associated Legendre functions of index $b = (1-3w)/(1+3w)$; at $w=1/3$
-($b=0$) it reduces to `RadiationKernel`.
+For constant $w = c_s^2 \in (0,1)$ the scale factor grows as
+$a\propto\eta^{1+b}$ with
 
-**The spectrum.** The energy fraction just after the era ends carries a
-factor $(k/k_{\rm rh})^{-2b}$, which accounts for the evolution of the GW
-energy fraction before radiation domination; $k_{\rm rh}$ is the comoving
-Hubble scale at the end of the era. SIGWAY applies it as
-$(k/k_{\rm ref})^{-2b}$ in `norm`, with a reference scale you choose:
+$$
+b = \frac{1-3w}{1+3w},
+$$
 
-- `k_ref` $= k_{\rm rh}$ makes the $\mathcal P_\zeta$ amplitude the
-  physical one;
-- any other pivot makes the fitted amplitude
-  $A_{\rm eff} = (k_{\rm rh}/k_{\rm ref})^{b} A$. $A$ and $k_{\rm rh}$ are
-  degenerate through this factor, so in a fit `k_ref` is usually fixed at a
-  scale inside the band.
+and $\Phi$ and $G_k$ are Bessel functions. The oscillation-averaged kernel,
+taken at the end of the era and expressed through $\mathcal P_\zeta$, is
+([Domènech 2020](https://arxiv.org/abs/1912.05583); Eq. (4.14) of the
+[review](https://arxiv.org/abs/2109.01398), in SIGWAY's normalisation)
 
-**The resonance moves with $w$.** It sits at $u + v = 1/c_s$, i.e.
-$t_{\rm res}(w) = 1/\sqrt w - 1$. The kernel has a step there and, for
-$w > 1/3$, an integrable divergence $|t - t_{\rm res}|^{b}$. A fixed $t$ grid
-lets $t_{\rm res}$ slide across the nodes as $w$ changes, which makes
-$\Omega_{\rm GW}$ jump with $w$ (by 1–9% in a realistic case) and its
-$w$-derivative wrong by up to two orders of magnitude.
-[SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] and
-[GaussLegendreIntegrator][sigway.integrators.GaussLegendreIntegrator] read
-$t_{\rm res}(w)$ from the kernel and cluster their nodes around it, so the
-result is smooth and differentiable in $w$.
-[GridIntegrator][sigway.integrators.GridIntegrator] uses your grid as given.
+$$
+\overline{I^2_w}(u,v) = \frac{2\,C_b}{c_s^4u^2v^2}\,|1-y^2|^b\,
+\Big\{\big(\mathsf P_b^{-b}(y)+\tfrac{b+2}{b+1}\mathsf P_{b+2}^{-b}(y)\big)^2
++\tfrac{4}{\pi^2}\big(\mathsf Q_b^{-b}(y)+\tfrac{b+2}{b+1}\mathsf Q_{b+2}^{-b}(y)\big)^2\Big\}
+$$
 
-**Numerics.** The Legendre combination
-$G(b,y) = |1-y^2|^b\,[\mathrm{P}\mathrm{P} + \tfrac{4}{\pi^2}(\mathrm{Q}\mathrm{Q}
-+ \mathrm{Q_L}\mathrm{Q_L})]$ is evaluated by a precomputed two-dimensional
-Chebyshev interpolant over $b \in [-1/2, 1]$ (`sigway.special`), which is fast,
-jittable and smooth in $w$. Against the exact hypergeometric series it agrees
-pointwise within $10^{-3}$ (median) and $\Omega_{\rm GW}$ within
-$2\times10^{-3}$ over the bulk of the spectrum. `scripts/generate_w_kernel_cheby.py` regenerates the
-table.
+for $c_s(u+v)>1$, and
 
-## Early matter domination with sudden reheating
+$$
+\overline{I^2_w}(u,v) = \frac{2\,C_b}{c_s^4u^2v^2}\,|1-y^2|^b\,
+\tfrac{4}{\pi^2}\big(\mathcal Q_b^{-b}(-y)+2\tfrac{b+2}{b+1}\mathcal Q_{b+2}^{-b}(-y)\big)^2
+$$
 
-`InstantEMDKernel` describes modes that enter the horizon in an early
-matter-dominated era ending instantaneously at conformal time $\eta_R$
-([Inomata et al. 2019](https://arxiv.org/abs/1904.12879)). The kernel depends
-on $k$ through $x_R = k\eta_R$ and has two pieces: a smooth large-$v$ part and
-a delta-function term in $t$ at $t = \sqrt3 - 1$ from the sound-horizon
-resonance after the transition (`overline_Isq_delta`). The scalar spectrum
-is cut at $k_{\max}$, so the integrand stops on a line in $(s,t)$.
-Use `GaussLegendreIntegrator(k_max=...)`, which integrates exactly that
-domain.
+for $c_s(u+v)<1$, with
 
-## Early matter domination with gradual reheating
+$$
+y = 1-\frac{1-c_s^2(u-v)^2}{2c_s^2uv},\qquad
+C_b = (1+b)^{-2(1+b)}\,4^{2b}\,\Gamma^4\!\left(b+\tfrac32\right)
+\left(\frac{b+2}{2b+3}\right)^2 .
+$$
 
-`FiniteTransitionKernel` follows the same history with a transition of
-finite duration, computed numerically by the
-[SIGWKernels](https://github.com/ayagh19/SIGWKernels) C++ extension
-(`sigw_kernels`). It solves the background, the scalar perturbations and the
-tensor Green's function through the transition. The parameters are
+$\mathsf P$, $\mathsf Q$ are Ferrers functions ($|y|<1$) and $\mathcal Q$ the
+associated Legendre function of the second kind ($|y|>1$). At $w=1/3$ ($b=0$)
+this is the radiation kernel.
 
-- `beta_tilde`, the sharpness of the transition (larger is faster);
-- `T_R`, the reheating temperature in GeV, which sets $\eta_R$ and so the
-  frequency scale.
+The energy fraction at the end of the era carries a factor
+$(k/k_{\rm rh})^{-2b}$, with $k_{\rm rh}$ the comoving Hubble scale at the end
+of the era. `ConstantWKernel` applies it in `norm` as $(k/k_{\rm ref})^{-2b}$.
 
-The C++ core works in tilde units, $\tilde k = k\eta_R$; the kernel converts
-from SIGWAY's $k = 2\pi f$. It returns
-$\overline{I^2}\,(\tilde k/H_f)^2$, evaluated at a late time $\eta_f$ that
-the C++ core chooses per batch, and `norm` is $1/6$ times the transfer to
-today. The call goes through `jax.pure_callback`: models with this kernel
-trace under `jit`, and `OmegaGW.jacobian` uses finite differences.
+The resonance sits at $c_s(u+v)=1$, $t = 1/\sqrt w - 1$, where $y=-1$.
 
-Resolution is controlled by `transfer_rtol`, `max_transfer_nodes` and
-`bg_n_points` on the kernel and by the node counts of the integrator. The
-default integrator for a source with a cutoff is
-`GaussLegendreIntegrator(k_max=...)`, whose grid for a single singular point
-is the one SIGWKernels uses itself.
+**Evaluation.** The bracket times $|1-y^2|^b$ is evaluated from a precomputed
+two-dimensional Chebyshev interpolant in $(b, y)$ over $b\in[-1/2, 1]$
+(`sigway.special`), which is fast, jittable and smooth in $w$. Against the
+hypergeometric series it agrees pointwise within $10^{-3}$ (median), and
+$\Omega_{\rm GW}$ within $2\times10^{-3}$ over the bulk of the spectrum.
+`scripts/generate_w_kernel_cheby.py` regenerates the table.
 
-See also [Inomata et al. 2019b](https://arxiv.org/abs/1904.12878) for an
-earlier treatment of a gradual transition.
+## Early matter domination
+
+An early matter-dominated era ($w=0$, $c_s=0$) ends with reheating at
+conformal time $\eta_R$. During the matter era $\Phi$ is constant, so modes
+that entered the horizon then keep their full amplitude until the transition.
+Afterwards they oscillate in radiation domination and source GWs, most
+strongly at the resonance $u+v=\sqrt3$. The scale factor is
+
+$$
+\frac{a}{a_R} = \begin{cases}(\eta/\eta_R)^2 & \eta\le\eta_R\\
+2\eta/\eta_R-1 & \eta>\eta_R\end{cases}
+$$
+
+Perturbation theory breaks down for modes that grow non-linear during the
+matter era, so the scalar spectrum is cut at $k_{\max}$, below the scale that
+becomes non-linear. Nothing is produced above $2k_{\max}$.
+
+### Sudden reheating
+
+If the transition is instantaneous, $\Phi$ starts oscillating at $\eta_R$ with
+its full amplitude. For $x_R = k\eta_R \gg 1$ the kernel has two parts
+([Inomata et al. 2019](https://arxiv.org/abs/1904.12879), App. B; Eqs.
+(4.23)–(4.26) of [arXiv:2501.11320](https://arxiv.org/abs/2501.11320)):
+
+- a smooth part, dominated by large $u\sim v$,
+
+$$
+\overline{I^2_{\rm LV}} \simeq \frac{9\,t^4x_R^8}{2^{17}5^4}
+\left[4\,\mathrm{Ci}^2(x_R/2) + \left(\pi-2\,\mathrm{Si}(x_R/2)\right)^2\right];
+$$
+
+- a resonant part, concentrated within $|t-t_0|\lesssim 2\sqrt3/x_R$ of
+  $t_0 = \sqrt3-1$,
+
+$$
+\overline{I^2_{\rm res}} \simeq Y\,
+\frac{9\,(t^2+2t+s^2-5)^4\,x_R^8}{2^{17}5^4\,(1-s+t)^2(1+s+t)^2}\,
+\mathrm{Ci}^2\!\left(\frac{|t-t_0|\,x_R}{2\sqrt3}\right),
+$$
+
+  with $Y = 2.3$ a fit factor for the integration boundary.
+
+Since the resonant part is far narrower than any feature of the source,
+`InstantEMDKernel` treats it as a delta function at $t_0$ with weight
+
+$$
+\int\!\mathrm dt\;\mathrm{Ci}^2\!\left(\frac{|t-t_0|\,x_R}{2\sqrt3}\right)
+= \frac{4\sqrt3}{x_R}\int_0^1\!\mathrm dy\;\mathrm{Ci}^2(y)
+\approx \frac{7.977}{x_R},
+$$
+
+so the resonance adds a single $s$ integral at $t=t_0$
+([Integration](integration.md#where-the-integrand-is-not-smooth)). Both parts
+are multiplied by $x_R^2/(x_R-x_R/2)^2 = 4$ in the code. The kernel depends on
+$k$ through $x_R$; `etaR` is its parameter.
+
+### Gradual reheating
+
+For a transition of finite duration the background, $\Phi$ and $G_k$ are
+solved numerically through the transition. `FiniteTransitionKernel` calls the
+[SIGWKernels](https://github.com/ayagh19/SIGWKernels) C++ code for this. The
+matter decays into radiation at a rate that switches on smoothly around
+$\eta_R$:
+
+- `beta_tilde` sets how fast the rate switches on; the transition lasts about
+  $\eta_R/\tilde\beta$;
+- `T_R`, the reheating temperature in GeV, fixes $\eta_R$ and so the frequency
+  scale.
+
+The code works in units of $\eta_R$, $\tilde k = k\eta_R$. It returns
+$(\tilde k/\tilde{\mathcal H}_f)^2\,\overline{I^2}$ at a late time $\eta_f$ in
+radiation domination, and `norm` is $1/6$ times the transfer to today.
+
+A mode sees the transition as sudden if it oscillates slowly compared with
+the transition, $\tilde k \ll \tilde\beta$, and as gradual if
+$\tilde k \gg \tilde\beta$, in which case $\Phi$ decays adiabatically and the
+resonant enhancement is lost
+([Inomata et al. 2019b](https://arxiv.org/abs/1904.12878);
+[Pearce et al. 2024](https://arxiv.org/abs/2311.12340)).
 
 ## Pure matter domination
 
-`PureMDKernel` is the constant $\overline{I^2} = 18/25$ of a universe that
-stays matter-dominated. It is unphysical on its own and is kept as a
-reference for cross-checks.
-
-## Writing a kernel
-
-A kernel subclasses [Kernel][sigway.kernels.Kernel] and implements
-
-- `overline_Isq(t, s, k, *params)`, broadcasting over its array arguments;
-- `param_names`, the names of `params`;
-- `t_singular(*params)`, the points in $t$ where the kernel is not smooth,
-  if any (they may depend on the parameters);
-- `overline_Isq_delta(t, s, k, *params)` if the kernel has a delta-function
-  term at those points;
-- `norm(k, *params)` if the prefactor depends on the parameters.
-
-Set `differentiable = False` if jax cannot differentiate it (a call to
-external code through `jax.pure_callback`), and list in `nonsmooth_params`
-the parameters whose derivative should be taken by finite differences.
+In a universe that stays matter-dominated, $\Phi$ is constant and the kernel
+saturates at $\overline{I^2_{\rm MD}} = 18/25$. `PureMDKernel` returns this
+constant. It is not a physical history and is kept for cross-checks.
