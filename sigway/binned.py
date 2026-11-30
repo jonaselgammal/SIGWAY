@@ -14,7 +14,7 @@ import jax
 import jax.numpy as jnp
 from jax import jit
 
-from sigway.constants import Omega_radiation_h2_today, SM_CG_factor
+from sigway.kernels.base import resolve_norm_preset
 from sigway.utils import interpolate_spectrum
 
 jax.config.update("jax_enable_x64", True)
@@ -23,7 +23,8 @@ __all__ = ["BinnedOmegaGW"]
 
 _TABLES = os.path.join(os.path.dirname(__file__), "data", "binned")
 _SHIPPED = (10, 15, 20, 30, 40, 50, 100, 200)
-_NORMS = {"RD": SM_CG_factor * Omega_radiation_h2_today, "CT": 1.0}
+_OUTSIDE = 1e-30
+_RTOL = 1e-6
 
 
 @jit
@@ -32,7 +33,8 @@ def _omega_table(C_mij, k_table, k, theta):
     A = 10.0**theta
     omega = jnp.einsum("mij,i,j->m", C_mij, A, A)
     out = interpolate_spectrum(k, k_table, omega, mode="loglog")
-    return jnp.where((k >= k_table[0]) & (k <= k_table[-1]), out, 0.0)
+    inside = (k >= k_table[0] * (1 - _RTOL)) & (k <= k_table[-1] * (1 + _RTOL))
+    return jnp.where(inside, out, _OUTSIDE)
 
 
 class BinnedOmegaGW:
@@ -45,9 +47,9 @@ class BinnedOmegaGW:
        \sum_{i,\,j} C_{mij}\, A_i A_j,$$
 
     with $C_{mij}$ precomputed for radiation domination on a grid $k_m$ and
-    interpolated (log-log) to the requested frequencies. Outside that grid the
-    model returns zero. The parameters are $\theta_i = \log_{10} A_i$, named
-    ``A_0, A_1, ...``.
+    interpolated (log-log) to the requested frequencies. Outside that grid
+    the sum is set to $10^{-30}$, so the spectrum can be divided by. The
+    parameters are $\theta_i = \log_{10} A_i$, named ``A_0, A_1, ...``.
 
     Parameters
     ----------
@@ -55,9 +57,10 @@ class BinnedOmegaGW:
         Number of bins. Tables ship for 10, 15, 20, 30, 40, 50, 100 and 200.
         Ignored if ``path_to_C`` is given.
     norm : str, float or callable
-        ``'RD'`` gives $\Omega_{\rm GW}h^2$ today, ``'CT'`` the energy fraction
-        at production; a number or a callable ``norm(k)`` replaces
-        $\mathcal{N}$.
+        $\mathcal{N}$, as for a kernel: ``'RD'`` gives $\Omega_{\rm GW}h^2$
+        today, ``'CT'`` (or ``'bare'``) the energy fraction at production; a
+        number or a callable ``norm(k)`` is used as is. See
+        [Kernel][sigway.kernels.Kernel].
     path_to_C : str, optional
         A coefficient table of your own, in the format of the shipped ones.
 
@@ -94,20 +97,8 @@ class BinnedOmegaGW:
         self.nbins = nb
         self.k_table = jnp.asarray(data[2 : 2 + nk])
         self.edges = jnp.asarray(data[2 + nk : 2 + nk + nb])
-        self.C_mij = jnp.asarray(data[2 + nk + nb :].reshape(nk, nb, nb))
-
-        if callable(norm):
-            self.norm = norm
-        else:
-            if isinstance(norm, str):
-                if norm not in _NORMS:
-                    raise ValueError(
-                        f"Unknown norm {norm!r}; use 'RD', 'CT', a number or "
-                        "a callable."
-                    )
-                norm = _NORMS[norm]
-            value = float(norm)
-            self.norm = lambda k: value
+        self.C_mij = 6.0 * jnp.asarray(data[2 + nk + nb :].reshape(nk, nb, nb))
+        self.norm = resolve_norm_preset(norm)
 
     @property
     def parameter_names(self):
@@ -124,13 +115,15 @@ class BinnedOmegaGW:
         *theta : float
             $\theta_i = \log_{10} A_i$, one per bin.
         """
-        k = 2.0 * jnp.pi * jnp.asarray(f)
-        theta = jnp.asarray(theta, dtype=float)
-        return self.norm(k) * _omega_table(self.C_mij, self.k_table, k, theta)
+        return self._omega(f, jnp.asarray(theta, dtype=float))
 
     def jacobian(self, f, theta):
         r"""$\partial\Omega_{\rm GW}(f_m)/\partial\theta_i$, shape
         ``(len(f), nbins)``, by forward-mode automatic differentiation."""
-        return jax.jacfwd(lambda th: self(f, *th))(
+        return jax.jacfwd(lambda th: self._omega(f, th))(
             jnp.asarray(theta, dtype=float)
         )
+
+    def _omega(self, f, theta):
+        k = 2.0 * jnp.pi * jnp.asarray(f)
+        return self.norm(k) * _omega_table(self.C_mij, self.k_table, k, theta)

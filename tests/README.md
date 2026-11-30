@@ -26,7 +26,8 @@ kernel.
 | `test_differentiability.py` | `OmegaGW.jacobian` incl. the FD fallback for a cutoff | central differences | 2e-3–2e-4 |
 | `test_omega_gw_model.py` | parameter routing, name collisions, jacobian, `interp_grid`, no retrace | closed forms, FD | 1e-4 |
 | `test_perturbations.py`, `test_ms_solver.py`, `test_ms_solver_characterization.py` | $P_\zeta$ wrappers; MS solver vs slow roll; solver golden snapshot | slow roll, frozen `.npz` | 0.01 in $n_s$ / 1e-4 |
-| `test_binned.py`, `test_utils.py` | binned interface; unit conversions and spectrum interpolation | closed forms | — |
+| `test_binned.py` | one filled bin vs `OmegaGW` with the same top-hat $P_\zeta$; jacobian | Gauss-Legendre integrator, central differences | 1e-3 / 1e-6 |
+| `test_utils.py` | k/N/H conversions of `inflation.common`; log-log interpolation | stored values, a power law | 1e-14 / 1e-10 |
 
 ## Reference fixtures
 
@@ -44,5 +45,3 @@ The fixtures use the paper's own $(s,t)$ grids through `GridIntegrator`.
 - The eMD fixture is validated only for $0.5$–$1\,k_{\max}$: the paper's
   100-point geomspace $t$ grid under-resolves the IR tail. Use
   `GaussLegendreIntegrator(k_max=...)` for sharp cutoffs.
-- `BinnedOmegaGW` uses precomputed coefficients and is not cross-checked
-  against the integrator.

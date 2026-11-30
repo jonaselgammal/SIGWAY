@@ -29,7 +29,7 @@ class TestUnits(unittest.TestCase):
 
     def test_wavenumber_from_efolds_si_units(self):
         """
-        Test the function wavenumber_from_efolds_si_units from utils.py.
+        Test inflation.common.wavenumber_from_efolds_si_units.
 
         """
 
@@ -41,7 +41,7 @@ class TestUnits(unittest.TestCase):
 
     def test_efolds_from_wavenumber_si_units(self):
         """
-        Test the function efolds_from_wavenumber_si_units from utils.py.
+        Test inflation.common.efolds_from_wavenumber_si_units.
 
         """
 
@@ -53,7 +53,7 @@ class TestUnits(unittest.TestCase):
 
     def test_H_from_wavenumber(self):
         """
-        Test the function H_from_wavenumber from utils.py.
+        Test inflation.common.H_from_wavenumber.
         """
 
         # compute H for some values of the the wavenumber kk

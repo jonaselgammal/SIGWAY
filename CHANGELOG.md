@@ -39,10 +39,15 @@ This release breaks the 1.x API. The changes and how to update are below.
   `sigway.perturbations.inflation` and is imported from
   `sigway.perturbations`. Imports from `sigway.integrators` are unchanged.
 - The binned model is `sigway.binned.BinnedOmegaGW(nbins=50, norm="RD",
-  path_to_C=None)`. The `model_name` and `model_label` arguments, the
-  `template`, `dtemplate_default` and `d1` methods and the `parameterNames`
-  dict are gone; use `__call__`, `jacobian` and `parameter_names`. The bin
-  edges are `edges` (was `fp`), the table grid `k_table` (was `fk`).
+  path_to_C=None)`. The `model_name`, `model_label` and `backend` arguments,
+  the `template`, `dtemplate_default` and `d1` methods and the
+  `parameterNames`, `parameterLabels`, `knum` and `pnum` attributes are gone;
+  use `__call__`, `jacobian`, `parameter_names` and `nbins`. The bin edges
+  are `edges` (was `fp`), the table grid `k_table` (was `fk`).
+- `BinnedOmegaGW` takes the kernels' `norm` presets (`'RD'`, `'CT'`,
+  `'bare'`), so a number or callable `norm` means the same as for a kernel;
+  `C_mij` is 6 times the 1.x table to match. Outside the table range the
+  model returns $10^{-30}\,\mathcal N$.
 
 - `OmegaGW(perturbations, kernel, integrator=None, ...)`: the `s=` and `t=`
   arguments are gone. Without an integrator the default is
@@ -103,7 +108,9 @@ This release breaks the 1.x API. The changes and how to update are below.
 | `from sigway.single_field import SingleFieldPerturbations` | `from sigway.perturbations import SingleFieldPerturbations` |
 | `from sigway.binned_pzeta import Binned_P_zeta` | `from sigway.binned import BinnedOmegaGW` |
 | `Binned_P_zeta(name, label, nbins=n)` | `BinnedOmegaGW(nbins=n)` |
-| `model.template(f, *theta)`, `model.d1(i, f, *theta)` | `model(f, *theta)`, `model.jacobian(f, theta)[:, i]` |
+| `model.template(f, *theta)` | `model(f, *theta)` |
+| `model.d1(i, f, *theta)` | `model.jacobian(f, theta)[:, i]`, now $\partial/\partial\log_{10}A_i$ |
+| `Binned_P_zeta(..., norm=c)` with a callable `c` | `BinnedOmegaGW(norm=lambda k: c(k) / 6)` |
 | `model.fp`, `model.fk` | `model.edges`, `model.k_table` |
 
 ## 1.0.1 and earlier

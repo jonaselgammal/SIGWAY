@@ -51,7 +51,7 @@ for nbins in (10, 20, 50, 100):
 
 With 10 bins the peak, about one bin wide, is smeared out. From 50 bins on the
 binned spectrum follows the exact one closely; with 100 bins it agrees at the
-peak to 0.5%.
+peak to 0.8%.
 
 ---
 

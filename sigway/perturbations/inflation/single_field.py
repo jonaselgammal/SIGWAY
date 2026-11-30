@@ -474,8 +474,8 @@ class SingleFieldPerturbations(ScalarPerturbations):
     ...                      0.71, 1.47e-6, 0.197, 1.87e-5)
     """
 
-    # The Mukhanov-Sasaki solve uses SciPy/diffrax ODE routines, so it cannot
-    # run inside the compiled, differentiable integrator core -> eager path.
+    # Not traceable: the background is masked to its data-dependent length,
+    # the window checks raise, and the background is splined with SciPy.
     jittable = False
 
     def __init__(

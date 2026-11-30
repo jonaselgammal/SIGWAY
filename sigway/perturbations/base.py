@@ -24,8 +24,9 @@ class ScalarPerturbations:
         Whether $\mathcal{P}_\zeta(k,\theta)$ can be evaluated inside the
         compiled, differentiable code path (JAX).  Analytic spectra set this
         to ``True``.  The Mukhanov-Sasaki solver sets it to ``False``
-        because it calls SciPy ODE routines internally and must therefore be
-        run separately, before the main integration.
+        (its background has a data-dependent length, it raises on
+        inconsistent models and uses a SciPy spline), so it is run before the
+        main integration.
     nonsmooth_params : tuple of str
         Subset of ``param_names`` whose partial derivatives cannot be
         obtained by automatic differentiation.  This arises when a parameter
@@ -40,10 +41,6 @@ class ScalarPerturbations:
     """
 
     param_names = ()
-    # Analytic spectra can be evaluated inside the compiled, differentiable
-    # code path; the Mukhanov-Sasaki solver cannot (it calls SciPy ODE
-    # routines internally), so it is run separately before the main
-    # integration.
     jittable = True
     # Parameters that enter a sharp feature (step function, hard cutoff
     # k_max, etc.) need finite differences for their derivatives;
