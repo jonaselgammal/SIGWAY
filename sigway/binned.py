@@ -14,7 +14,7 @@ import jax
 import jax.numpy as jnp
 from jax import jit
 
-from sigway.kernels.base import resolve_norm_preset
+from sigway.kernels import resolve_norm_preset
 from sigway.utils import interpolate_spectrum
 
 jax.config.update("jax_enable_x64", True)
