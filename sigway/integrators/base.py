@@ -64,8 +64,8 @@ class Integrator:
             ``(s, t, w, k)``, broadcastable to a common shape whose last axis
             is the output $k$; every other axis is summed.
         delta : tuple or None
-            The same for the delta-function term of the kernel at its
-            singular points, or None if the kernel has none.
+            The same for the delta-function or core term of the kernel at
+            its singular points, or None if the kernel has none.
         """
         raise NotImplementedError
 
@@ -90,6 +90,15 @@ class Integrator:
 
 def _singular_points(kernel, theta_k):
     return jnp.sort(jnp.asarray(kernel.t_singular(*theta_k), dtype=float))
+
+
+def _core_widths(kernel, theta_k):
+    """Half-width of the core at each singular point, in their sorted order."""
+    tau = jnp.asarray(kernel.t_singular(*theta_k), dtype=float)
+    core = jnp.asarray(kernel.t_core(*theta_k), dtype=float)
+    if core.size == 0:
+        return jnp.zeros_like(tau)
+    return core[jnp.argsort(tau)]
 
 
 def _delta_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k):

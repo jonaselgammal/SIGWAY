@@ -168,7 +168,9 @@ class Kernel:
     power-law divergence) says where in `t_singular`, so the integrators can
     split the $t$ integral there. A kernel with a delta-function term in $t$
     also implements `overline_Isq_delta`, its coefficient at each of those
-    points.
+    points. A kernel whose divergence cannot be sampled declares a core
+    around the point in `t_core` and returns its own integral over that core
+    from `overline_Isq_delta`.
 
     Parameters
     ----------
@@ -191,8 +193,9 @@ class Kernel:
         beyond $(t, s, k)$, e.g. ``('etaR',)`` for the transition time.
     overline_Isq_delta : callable or None
         Coefficient of the delta-function term at each point of
-        `t_singular`, with the signature of `overline_Isq`; None if there is
-        none.
+        `t_singular`, or the integral of $\overline{I^2}$ over the core
+        `t_core` around it, with the signature of `overline_Isq`; None if
+        there is neither.
     nonsmooth_params : tuple of str
         Kernel parameters whose gradient requires finite differences rather
         than JAX auto-differentiation.
@@ -292,5 +295,24 @@ class Kernel:
         -------
         tuple
             The singular points; empty for a smooth kernel.
+        """
+        return ()
+
+    def t_core(self, *kparams):
+        r"""Half-widths in $t$ of the cores around the points of `t_singular`.
+
+        `SimpsonIntegrator` and `GaussLegendreIntegrator` place no node
+        within a core. The kernel integrates $\overline{I^2}$ over it
+        analytically and returns the result from `overline_Isq_delta`.
+
+        Parameters
+        ----------
+        *kparams :
+            The parameters listed in `param_names`.
+
+        Returns
+        -------
+        tuple
+            One half-width per singular point; empty for no cores.
         """
         return ()

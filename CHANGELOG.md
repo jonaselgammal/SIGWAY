@@ -24,6 +24,19 @@ This release breaks the 1.x API. The changes and how to update are below.
 - Kernels declare where they are not smooth in $t$ with
   `t_singular(*params)`, which may depend on the parameters, and a
   delta-function term with `overline_Isq_delta`.
+- A kernel can leave a core around a singular point to itself: `t_core`
+  gives its half-width and `overline_Isq_delta` the integral over it.
+  `ConstantWKernel` does this at its resonance, where the kernel diverges
+  like $|t-t_{\rm res}|^{2b}$ for $w>1/3$, using a closed-form expansion of
+  the Legendre functions (`sigway.special.G_core_mean`). The Chebyshev table
+  stops at a distance $10^{-4}$ from the resonance and was held constant
+  inside, which made $\Omega_{\rm GW}$ too small by 0.1% at $w=1/3$, 4% at
+  $w=0.6$ and 45% at $w=0.9$. `SimpsonIntegrator` and
+  `GaussLegendreIntegrator` use the core; `GridIntegrator` does not.
+- `ConstantWKernel` is also continued below the table floor at large $t$,
+  which fixes its infrared tail below about $f_{\rm peak}/100$ (it was 24%
+  low at $3\times10^{-3} f_{\rm peak}$ for $w=1/3$ and had the wrong slope
+  for $w\neq1/3$).
 - Documentation in five parts: Getting started, a Guide, Examples (constant
   $w$, early matter domination, the binned spectrum), Theory with the
   equations of each kernel, and the API reference.

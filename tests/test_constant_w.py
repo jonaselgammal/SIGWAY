@@ -9,7 +9,11 @@ properties that matter:
    exact to ~1e-15 per point) -- so the speed trick did not cost accuracy where
    the integrand has weight;
 2. *the physical limit*: at w = 1/3 (b = 0) the kernel and the resulting
-   Omega_GW(f) reduce to the radiation-domination kernel / model.
+   Omega_GW(f) reduce to the radiation-domination kernel / model;
+3. *below the table floor*: the closed-form expansion that replaces the table
+   near the branch points y = +-1 agrees with the Legendre functions
+   (mpmath), gives the infrared slope 3 - 2|b| and the radiation spectrum far
+   below the peak.
 
 The exact series is the independent reference (it shares no code with the
 Chebyshev path). Accuracy is asserted where the kernel actually contributes:
@@ -34,12 +38,14 @@ from sigway.kernels import (  # noqa: E402
 )
 from sigway.special import (  # noqa: E402
     gamma_jax,
+    G_core_mean,
     PplusP_jax,
     QplusQ_jax,
     QLplusQL_jax,
 )
 from sigway.spectrum import OmegaGW  # noqa: E402
-from sigway.integrators import GridIntegrator  # noqa: E402
+from sigway.integrators import GridIntegrator, SimpsonIntegrator  # noqa: E402
+from sigway.kernels import RadiationKernel  # noqa: E402
 import _sigway_configs as C  # noqa: E402
 
 
@@ -212,3 +218,79 @@ def test_norm_method_override_replaces_everything():
     assert np.allclose(
         np.array(_NoTilt(K_REF).norm(k, 0.28)), _RD, rtol=0, atol=0
     )
+
+
+# --- below the table floor --------------------------------------------------
+# (1/D) int_0^D G dd at D = 1e-5 from the Legendre functions themselves:
+# mpmath at 90 digits, hypergeometric functions evaluated by mpmath, the
+# integral by quadrature in log d down to 1e-60 plus a power-law remainder.
+# Keys are (b, |y| < 1).
+_CORE_MEAN_MPMATH = {
+    (-0.45, True): 1808255.96961593,
+    (-0.45, False): 1802276.99218846,
+    (-0.25, True): 8698.29550694185,
+    (-0.25, False): 8412.90448339657,
+    (0.0, True): 124.421010732946,
+    (0.0, False): 115.425868824386,
+    (0.3, True): 5.63978670115584,
+    (0.3, False): 5.45437756952359,
+}
+
+
+@pytest.mark.parametrize("key", list(_CORE_MEAN_MPMATH))
+def test_core_mean_matches_legendre_functions(key):
+    """The closed-form integral across the resonance, on both sides of it.
+
+    The expansion is exact up to O(D), so 1e-4 at D = 1e-5. b = -0.45 is
+    w = 0.88, where 1/(1+2b) = 10; b = 0 is radiation, where the two
+    coefficients of the expansion have cancelling poles.
+    """
+    b, inner = key
+    got = float(G_core_mean(b, 1e-5, inner))
+    assert abs(got / _CORE_MEAN_MPMATH[key] - 1.0) < 1e-4
+
+
+def _infrared_model(kernel):
+    """Log-normal source, integrated far enough in t for f << f_peak."""
+
+    def t_max(k, logAs, logDelta, logks, *kparams):
+        return jnp.exp(5.0 * 10.0**logDelta) * 2.0 * 10.0**logks / k
+
+    return OmegaGW(
+        C.perturbations_for("lognormal_rd"),
+        kernel,
+        SimpsonIntegrator(21, 201, 1201, t_max=t_max),
+    )
+
+
+#: the log-normal of the "lognormal_rd" config peaks at about 1.6 mHz
+_F_PEAK = 1.6e-3
+
+
+def test_w_third_matches_radiation_far_below_the_peak():
+    """ConstantW(w=1/3) == Radiation from the peak down to 1e-4 f_peak.
+
+    Far below the peak the integrand lives at large t, where y -> 1 and the
+    kernel leaves the Chebyshev table for the expansion.
+    """
+    cfg = C.ANALYTIC_CONFIGS["lognormal_rd"]
+    f = _F_PEAK * jnp.geomspace(1e-4, 1.0, 13)
+    o_w = np.array(
+        _infrared_model(ConstantWKernel(K_REF))(f, *cfg["params"], 1.0 / 3.0)
+    )
+    o_rd = np.array(_infrared_model(RadiationKernel())(f, *cfg["params"]))
+    assert np.max(np.abs(o_w / o_rd - 1.0)) < 2e-4
+
+
+@pytest.mark.parametrize("w", [0.1, 0.6, 0.8])
+def test_infrared_slope(w):
+    """Omega_GW ~ f^(3 - 2|b|) far below the peak.
+
+    k_ref is far from the peak so the (k/k_ref)^(-2b) factor is part of the
+    measured slope, as in the scaling law.
+    """
+    cfg = C.ANALYTIC_CONFIGS["lognormal_rd"]
+    f = _F_PEAK * jnp.array([1e-4, 3e-4])
+    o = np.array(_infrared_model(ConstantWKernel(K_REF))(f, *cfg["params"], w))
+    slope = np.log(o[1] / o[0]) / np.log(3.0)
+    assert abs(slope - (3.0 - 2.0 * abs(_b(w)))) < 0.02

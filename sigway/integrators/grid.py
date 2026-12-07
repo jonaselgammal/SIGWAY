@@ -15,7 +15,9 @@ class GridIntegrator(Integrator):
     $s$ uses the uniform rule and $t$ the non-uniform rule, so the result is
     the 1.0 ``SimpsonIntegrator(s, t)`` one. The grid is not split at the
     kernel's singular points; if one moves with a parameter, build the $t$
-    grid around ``kernel.t_singular(...)`` in a callable.
+    grid around ``kernel.t_singular(...)`` in a callable. The integral a
+    kernel supplies over a core (``kernel.t_core``) is not added, since a
+    grid running through the singular point already covers that range.
 
     Parameters
     ----------
@@ -54,4 +56,6 @@ class GridIntegrator(Integrator):
             w_s[:, None, None] * w_t[None],
             kvec[None, None, :],
         )
+        if len(kernel.t_core(*theta_k)):
+            return bulk, None
         return bulk, _delta_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k)
