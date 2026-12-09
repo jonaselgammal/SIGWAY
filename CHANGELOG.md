@@ -37,6 +37,12 @@ This release breaks the 1.x API. The changes and how to update are below.
   which fixes its infrared tail below about $f_{\rm peak}/100$ (it was 24%
   low at $3\times10^{-3} f_{\rm peak}$ for $w=1/3$ and had the wrong slope
   for $w\neq1/3$).
+- The Chebyshev table of `ConstantWKernel` is regenerated. For $|y|<1/2$ it
+  now fits $G$ in $(b, y^2)$, not $\log G$: $G$ vanishes at $w=1/3$,
+  $y=0$, and the single $\log G$ fit was off by up to 15% for $|y|<0.03$
+  at other $w$. That changed $\Omega_{\rm GW}$ by up to $6\times10^{-4}$ of
+  its peak ($w=0.17$ and $0.6$). The table now agrees with the Legendre
+  functions to $10^{-6}$ for $|y|<1$.
 - Documentation in five parts: Getting started, a Guide, Examples (constant
   $w$, early matter domination, the binned spectrum), Theory with the
   equations of each kernel, and the API reference.

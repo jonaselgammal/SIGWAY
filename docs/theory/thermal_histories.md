@@ -117,9 +117,11 @@ The resonance sits at $c_s(u+v)=1$, $t = 1/\sqrt w - 1$, where $y=-1$.
 
 **Evaluation.** The bracket times $|1-y^2|^b$ is evaluated from a precomputed
 two-dimensional Chebyshev interpolant in $(b, y)$ over $b\in[-1/2, 1]$
-(`sigway.special`), which is fast, jittable and smooth in $w$. Against the
-hypergeometric series it agrees pointwise within $10^{-3}$ (median), and
-$\Omega_{\rm GW}$ within $2\times10^{-3}$ over the bulk of the spectrum.
+(`sigway.special`), which is fast, jittable and smooth in $w$. For
+$|y|<1/2$ the interpolant is of the function itself in $(b, y^2)$, since it
+vanishes at $w=1/3$, $y=0$; elsewhere it is of its logarithm in
+$\log|1-|y||$. Against the Legendre functions (mpmath) it agrees within
+$10^{-5}$ for $|y|<1$ and $10^{-4}$ for $|y|>1$.
 `python -m sigway.special._generate_constant_w_cheby` regenerates the table.
 
 The table covers $d = |1-|y|| \ge 10^{-4}$. Closer to the branch points

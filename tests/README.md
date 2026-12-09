@@ -16,7 +16,7 @@ kernel.
 | file | what it protects | independent reference | tolerance |
 |---|---|---|---|
 | `test_kernels_rd.py` | `I_sq_RD`; kernel classes, norm presets, singular points; `InstantEMDKernel` normalisation | textbook $\overline{I^2}(u,v)$; Inomata et al. 2019 Eqs. (B5), (B7) | rtol 1e-10 / 1e-2 |
-| `test_constant_w.py` | Chebyshev $G(b,y)$; $w=1/3$ limit; end-to-end vs the exact series; the $(k/k_{\rm ref})^{-2b}$ factor; the closed-form integral across the resonance; the infrared tail below the table floor | exact Legendre series, `RadiationKernel`, mpmath, the scaling law $f^{3-2\|b\|}$ | 1e-3 / 1e-4 / 0.02 in the slope |
+| `test_constant_w.py` | Chebyshev $G(b,y)$; $w=1/3$ limit; end-to-end vs the exact series; the $(k/k_{\rm ref})^{-2b}$ factor; the closed-form integral across the resonance; the infrared tail below the table floor; the table itself over all $y$, including the zero at $y=0$ | exact Legendre series, `RadiationKernel`, mpmath, the scaling law $f^{3-2\|b\|}$ | 1e-3 / 1e-4 / 0.02 in the slope / 1e-5 for the table |
 | `test_integrators.py` | default `SimpsonIntegrator` converged; Simpson vs Gauss-Legendre on every singular kernel; $\Omega_{\rm GW}$ smooth in $w$; no recompile when $t_{\rm res}$ moves; no node where the constant-$w$ table is clamped; spectrum independent of the core width | 16x finer grid, a second rule, two FD steps + `jacfwd`, a three times wider core | 1e-3 / 2e-3 / 1e-4 |
 | `test_simpson_weights.py` | the Simpson weights behind both Simpson integrators | `scipy.integrate.simpson` | rtol 1e-12 |
 | `test_finite_transition.py` | GL grid is SIGWKernels's `build_ts_grid`; `OmegaGW` vs `compute_spectrum`; jacobian | the C++ reference | node-exact / 1e-5 |

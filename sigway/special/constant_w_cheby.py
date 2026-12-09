@@ -15,7 +15,8 @@ and smoothly differentiable (unlike a lookup table). See
 validated against the series.
 
 The interpolant is branch-split at y=1 with a ``log|1-y|`` coordinate and
-covers ``d = |1-|y|| >= FLOOR``. Closer to a branch point ``G`` follows a
+covers ``d = |1-|y|| >= FLOOR``. For ``|y| < Y_SPLIT`` it is of ``G`` itself
+in ``(b, y^2)``, because ``G`` has a zero at ``b = 0, y = 0``. Closer to a branch point ``G`` follows a
 closed-form expansion (``_local_coeffs``), which grows like ``d^(2b)`` for
 w > 1/3. Towards y = +1 (large t, the infrared tail of the spectrum)
 ``G_cheby`` continues with that expansion. Towards y = -1 (the resonance) the
@@ -34,12 +35,15 @@ jax.config.update("jax_enable_x64", True)
 
 _DATA = os.path.join(os.path.dirname(__file__), "data", "w_kernel_cheby.npz")
 _T = np.load(_DATA)
+_COEFFS_IN = jnp.asarray(_T["coeffs_in"])
 _COEFFS_LT1 = jnp.asarray(_T["coeffs_lt1"])
 _COEFFS_GT1 = jnp.asarray(_T["coeffs_gt1"])
 B_MIN = float(_T["b_min"])
 B_MAX = float(_T["b_max"])
 _LA_LO, _LA_HI = float(_T["la_lo"]), float(_T["la_hi"])
 _LB_LO, _LB_HI = float(_T["lb_lo"]), float(_T["lb_hi"])
+#: below this |y| the table is of G in (b, y^2), not of log G
+Y_SPLIT = float(_T["y_split"])
 #: smallest distance d = |1-|y|| from the resonance that the table covers
 FLOOR = float(_T["delta"])
 
@@ -107,7 +111,9 @@ def G_cheby(b, y, one_minus_y=None):
     logG = jnp.where(
         lt, _cheb2d(_COEFFS_LT1, xb, xA), _cheb2d(_COEFFS_GT1, xb, xB)
     )
-    G = jnp.exp(logG)
+    x_in = jnp.clip(2.0 * (ay / Y_SPLIT) ** 2 - 1.0, -1.0, 1.0)
+    G_in = jnp.maximum(_cheb2d(_COEFFS_IN, xb, x_in), 0.0)
+    G = jnp.where(ay < Y_SPLIT, G_in, jnp.exp(logG))
 
     d = 1.0 - y if one_minus_y is None else one_minus_y
     tail = (y > 0.0) & (d < FLOOR)
