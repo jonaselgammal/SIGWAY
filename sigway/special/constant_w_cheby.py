@@ -17,8 +17,9 @@ validated against the series.
 The interpolant is branch-split at y=1 with a ``log|1-y|`` coordinate and
 covers ``d = |1-|y|| >= FLOOR``. For ``|y| < Y_SPLIT`` it is of ``G`` itself
 in ``(b, y^2)``, because ``G`` has a zero at ``b = 0, y = 0``. Closer to a
-branch point ``G`` follows a closed-form expansion (``_local_coeffs``), which grows like ``d^(2b)`` for
-w > 1/3. Towards y = +1 (large t, the infrared tail of the spectrum)
+branch point ``G`` follows a closed-form expansion (``_local_coeffs``),
+which grows like ``d^(2b)`` for w > 1/3. Towards y = +1 (large t, the
+infrared tail of the spectrum)
 ``G_cheby`` continues with that expansion. Towards y = -1 (the resonance) the
 divergence cannot be sampled: ``G_cheby`` holds the value at the floor and
 ``G_core_mean`` gives the integral across it.
