@@ -6,7 +6,7 @@ import jax.numpy as jnp
 from sigway.integrators.base import (
     Integrator,
     _core_widths,
-    _delta_nodes_on_s_rule,
+    _resonance_nodes_on_s_rule,
     _singular_points,
 )
 
@@ -174,4 +174,4 @@ class SimpsonIntegrator(Integrator):
             w_s[:, None, None] * w_t[None],
             kvec[None, None, :],
         )
-        return bulk, _delta_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k)
+        return bulk, _resonance_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k)

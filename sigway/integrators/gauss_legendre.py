@@ -219,7 +219,7 @@ class GaussLegendreIntegrator(Integrator):
             w_t[None] * 0.5 * s_up[None] * ws[:, None, None],
             k_node[None, None, :],
         )
-        if kernel.overline_Isq_delta is None or tau.size == 0:
+        if kernel.overline_Isq_resonance is None or tau.size == 0:
             return bulk, None
 
         inside = (tau[:, None] < t_cap[None]) & ~empty[None]
@@ -228,10 +228,10 @@ class GaussLegendreIntegrator(Integrator):
         else:
             d_up = jnp.ones((tau.shape[0], kvec.shape[0]))
         d_up = jnp.where(inside, d_up, 0.0)
-        delta = (
+        res = (
             0.5 * d_up[:, None] * (1.0 + xs[None, :, None]),
             tau[:, None, None],
             0.5 * d_up[:, None] * ws[None, :, None],
             k_node[None, None, :],
         )
-        return bulk, delta
+        return bulk, res

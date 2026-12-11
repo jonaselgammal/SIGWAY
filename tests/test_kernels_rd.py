@@ -68,7 +68,7 @@ def test_instant_emd_kernel_class():
         np.array(I_sq_IRD_LV(t, s, 0.02, 0.0, 2000.0)),
     )
     assert np.array_equal(
-        np.array(kern.overline_Isq_delta(t, s, 0.02, 2000.0)),
+        np.array(kern.overline_Isq_resonance(t, s, 0.02, 2000.0)),
         np.array(I_sq_IRD_res(t, s, 0.02, 0.0, 2000.0)),
     )
     assert kern.k_dependent is True
@@ -131,5 +131,5 @@ def test_pure_md_kernel_class():
     assert kern.k_dependent is False
     assert kern.param_names == ()
     assert kern.t_singular() == ()
-    assert kern.overline_Isq_delta is None
+    assert kern.overline_Isq_resonance is None
     assert np.isclose(kern.norm(1.0), 1.0 / 6.0)  # CT default

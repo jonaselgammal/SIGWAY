@@ -7,7 +7,7 @@ $$
     \mathcal{G}(t_i, s_i)\, \mathcal{P}_\zeta(k u_i)\, \mathcal{P}_\zeta(k v_i),
 $$
 
-plus, for kernels with a delta-function term, a one-dimensional sum over $s$
+plus, for kernels with a resonance term, a one-dimensional sum over $s$
 at each of the kernel's singular points. The sum is shared; an integrator only
 decides where the nodes go and what they weigh, by implementing `nodes`.
 Everything is written in jax: node placement, weights and the sum trace under

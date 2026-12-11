@@ -83,7 +83,7 @@ def I_sq_IRD_res(t, s, k, kmax, etaR):
     function at $t = \sqrt{3} - 1$.
 
     Used by [InstantEMDKernel][sigway.kernels.InstantEMDKernel] as the
-    delta-function term at $t = \sqrt{3} - 1$.
+    resonance term, a delta function at $t = \sqrt{3} - 1$.
 
     Parameters
     ----------
@@ -133,9 +133,9 @@ class InstantEMDKernel(Kernel):
        $u \sim v \gg 1$ (large $t$), evaluated via `I_sq_IRD_LV` in
        `overline_Isq`.  It depends on $k$ and $\eta_R$ through
        $x_R = k\,\eta_R$.
-    2. **Delta-function term** at $t = \sqrt{3} - 1$ (i.e. $u + v = 1/c_s =
-       \sqrt{3}$) from the sound-horizon resonance, evaluated via
-       `I_sq_IRD_res` in `overline_Isq_delta` at the point given by
+    2. **Resonance term**, a delta function at $t = \sqrt{3} - 1$ (i.e.
+       $u + v = 1/c_s = \sqrt{3}$) from the sound-horizon resonance, via
+       `I_sq_IRD_res` in `overline_Isq_resonance` at the point given by
        `t_singular`.
 
     The cutoff wave-number $k_{\max}$, which marks the end of the enhanced
@@ -161,7 +161,7 @@ class InstantEMDKernel(Kernel):
     param_names : tuple of str
         ``('etaR',)`` — the conformal time of the EMD → RD transition must be
         supplied as a kernel parameter when calling `overline_Isq` and
-        `overline_Isq_delta`.
+        `overline_Isq_resonance`.
     """
 
     k_dependent = True
@@ -196,9 +196,9 @@ class InstantEMDKernel(Kernel):
         """
         return I_sq_IRD_LV(t, s, k, 0.0, etaR)
 
-    def overline_Isq_delta(self, t, s, k, etaR):
-        r"""Coefficient of the delta-function term,
-        $\overline{I^2_{\rm IRD,res}}$.
+    def overline_Isq_resonance(self, t, s, k, etaR):
+        r"""Resonance term, the coefficient of the delta function at the
+        resonance, $\overline{I^2_{\rm IRD,res}}$.
 
         Evaluated at $t = \sqrt{3} - 1$, where $u + v = \sqrt{3} = 1/c_s$.
         Delegates to `I_sq_IRD_res` with ``kmax=0.0``.

@@ -90,7 +90,7 @@ class ConstantWKernel(Kernel):
     $|t - t_{\rm res}|^{2b}$ for $w > 1/3$, too steeply for a grid as
     $w \to 1$. The kernel therefore declares a core
     $|t - t_{\rm res}| <$ `t_core` and gives its integral over the core in
-    closed form in `overline_Isq_delta`. `SimpsonIntegrator` and
+    closed form in `overline_Isq_resonance`. `SimpsonIntegrator` and
     `GaussLegendreIntegrator` use it; a `GridIntegrator` grid that runs
     through the resonance samples the clamped table instead and is only
     accurate for $w \lesssim 1/3$.
@@ -134,7 +134,7 @@ class ConstantWKernel(Kernel):
         # this width d >= FLOOR at every s and the table is never clamped
         return (1.001 * FLOOR / (4.0 * jnp.sqrt(w)),)
 
-    def overline_Isq_delta(self, t, s, k, w):
+    def overline_Isq_resonance(self, t, s, k, w):
         r"""Integral of $\overline{I^2_w}$ over the core, at $t = t_{\rm res}$.
 
         The core half-width times the mean of the Legendre term on each side

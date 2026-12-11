@@ -23,9 +23,9 @@ This release breaks the 1.x API. The changes and how to update are below.
   it and the spectrum stays smooth and differentiable.
 - Kernels declare where they are not smooth in $t$ with
   `t_singular(*params)`, which may depend on the parameters, and a
-  delta-function term with `overline_Isq_delta`.
+  resonance term with `overline_Isq_resonance`.
 - A kernel can leave a core around a singular point to itself: `t_core`
-  gives its half-width and `overline_Isq_delta` the integral over it.
+  gives its half-width and `overline_Isq_resonance` the integral over it.
   `ConstantWKernel` does this at its resonance, where the kernel diverges
   like $|t-t_{\rm res}|^{2b}$ for $w>1/3$, using a closed-form expansion of
   the Legendre functions (`sigway.special.G_core_mean`). The Chebyshev table
@@ -74,14 +74,14 @@ This release breaks the 1.x API. The changes and how to update are below.
   `GridIntegrator(s, t)`, identical to round-off.
 - `GaussLegendreIntegrator` takes its clustering points from the kernel;
   `t_pole` is gone, `n_t_pole` / `n_t_far` are `n_near` / `n_far`. It now
-  adds the delta-function term of `InstantEMDKernel`, which it used to drop,
+  adds the resonance term of `InstantEMDKernel`, which it used to drop,
   and is written in jax (jittable, differentiable in `k_max`).
 - Normalisation follows the paper: `polynomial(t, s)` is the geometric
   factor $\mathcal G$ without the former factor 2, and the norm presets are
   $1/6$ (`'CT'`, `'bare'`) and $c_g\,\Omega_{r,0}/6$ (`'RD'`). Spectra are
   unchanged.
 - `Kernel.resonant_t` and `overline_Isq_resonant` are replaced by
-  `t_singular` and `overline_Isq_delta`; `Kernel.jittable` by
+  `t_singular` and `overline_Isq_resonance`; `Kernel.jittable` by
   `Kernel.differentiable`. `Kernel.norm` takes the kernel parameters,
   `norm(k, *params)`.
 - `FiniteTransitionKernel` returns $(\tilde k/H_f)^2\,\overline{I^2}$ and its

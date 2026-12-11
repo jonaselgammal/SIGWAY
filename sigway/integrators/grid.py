@@ -2,7 +2,7 @@
 
 import jax.numpy as jnp
 
-from sigway.integrators.base import Integrator, _delta_nodes_on_s_rule
+from sigway.integrators.base import Integrator, _resonance_nodes_on_s_rule
 from sigway.integrators.simpson import (
     simpson_weights_nonuniform,
     simpson_weights_uniform,
@@ -58,4 +58,4 @@ class GridIntegrator(Integrator):
         )
         if len(kernel.t_core(*theta_k)):
             return bulk, None
-        return bulk, _delta_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k)
+        return bulk, _resonance_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k)

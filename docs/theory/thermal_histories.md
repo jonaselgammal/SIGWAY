@@ -147,7 +147,7 @@ which at $b=0$ is the $\ln^2 d$ of the radiation kernel. Two regions use it.
   for $w>1/3$, more steeply than any grid resolves as $w\to1$. The kernel
   declares a core $|t-t_{\rm res}| < 10^{-4}/(4\sqrt w)$ (`t_core`) and
   returns the integral of the expansion over it in closed form
-  (`overline_Isq_delta`). `SimpsonIntegrator` and `GaussLegendreIntegrator`
+  (`overline_Isq_resonance`). `SimpsonIntegrator` and `GaussLegendreIntegrator`
   end their clusters at the edges of the core and add that term. With
   default settings $\Omega_{\rm GW}$ is then within $4\times10^{-4}$ of a
   reference built from the Legendre functions for $0.05\le w\le0.95$. A
