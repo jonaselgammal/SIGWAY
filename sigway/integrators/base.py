@@ -33,12 +33,14 @@ def _weighted_sum(kern, pz, nodes, theta_k):
 
 
 def _integrate_impl(integrator, kernel, pzeta, kvec, theta_pz, theta_k):
-    bulk, delta = integrator.nodes(kernel, kvec, theta_pz, theta_k)
+    bulk, res = integrator.nodes(kernel, kvec, theta_pz, theta_k)
     s, t, _, k = bulk
     pz = pzeta.prepare(_kint(k, get_u(t, s), get_v(t, s)), *theta_pz)
     out = _weighted_sum(kernel.overline_Isq, pz, bulk, theta_k)
-    if delta is not None:
-        out = out + _weighted_sum(kernel.overline_Isq_delta, pz, delta, theta_k)
+    if res is not None:
+        out = out + _weighted_sum(
+            kernel.overline_Isq_resonance, pz, res, theta_k
+        )
     return out
 
 
@@ -63,9 +65,9 @@ class Integrator:
         bulk : tuple
             ``(s, t, w, k)``, broadcastable to a common shape whose last axis
             is the output $k$; every other axis is summed.
-        delta : tuple or None
-            The same for the delta-function term of the kernel at its
-            singular points, or None if the kernel has none.
+        resonance : tuple or None
+            The same for the resonance term of the kernel at its singular
+            points, or None if the kernel has none.
         """
         raise NotImplementedError
 
@@ -92,9 +94,18 @@ def _singular_points(kernel, theta_k):
     return jnp.sort(jnp.asarray(kernel.t_singular(*theta_k), dtype=float))
 
 
-def _delta_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k):
-    """Delta-term nodes at every singular point, on a fixed $s$ rule."""
-    if kernel.overline_Isq_delta is None:
+def _core_widths(kernel, theta_k):
+    """Half-width of the core at each singular point, in their sorted order."""
+    tau = jnp.asarray(kernel.t_singular(*theta_k), dtype=float)
+    core = jnp.asarray(kernel.t_core(*theta_k), dtype=float)
+    if core.size == 0:
+        return jnp.zeros_like(tau)
+    return core[jnp.argsort(tau)]
+
+
+def _resonance_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k):
+    """Resonance-term nodes at every singular point, on a fixed $s$ rule."""
+    if kernel.overline_Isq_resonance is None:
         return None
     tau = _singular_points(kernel, theta_k)
     if tau.size == 0:

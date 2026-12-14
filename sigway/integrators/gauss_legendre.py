@@ -6,7 +6,7 @@ import numpy as np
 from numpy.polynomial.legendre import leggauss
 import jax.numpy as jnp
 
-from sigway.integrators.base import Integrator, _singular_points
+from sigway.integrators.base import Integrator, _core_widths, _singular_points
 
 
 @lru_cache(maxsize=None)
@@ -110,7 +110,9 @@ class GaussLegendreIntegrator(Integrator):
     $t = t_\mathrm{cap} - 1$ of the $s$ range. Around each singular point
     $\tau$ in ``kernel.t_singular`` the nodes are clustered from both sides by
     $t = \tau \mp \ell q^4$, from the previous point (or 0) below and up to
-    $2\tau$ above; ``n_far`` plain nodes cover the rest. When $t_\mathrm{cap}$
+    $2\tau$ above; ``n_far`` plain nodes cover the rest. A core declared by
+    the kernel (``kernel.t_core``) is left out: the clusters end at its edges.
+    When $t_\mathrm{cap}$
     lies below the first singular point, $[0, t_\mathrm{cap}]$ gets
     ``2 n_near`` plain nodes. For a single singular point this is the grid of
     SIGWKernels's own ``build_ts_grid``, node for node.
@@ -144,7 +146,7 @@ class GaussLegendreIntegrator(Integrator):
         self.n_far = int(n_far)
         self.t_max = t_max
 
-    def _t_nodes(self, t_cap, tau, kink):
+    def _t_nodes(self, t_cap, tau, core, kink):
         if tau.size == 0:
             order = 2 * self.n_near + self.n_far
             table = tuple(map(jnp.asarray, _gl_table(_gl_slots(order))))
@@ -154,11 +156,12 @@ class GaussLegendreIntegrator(Integrator):
         table = tuple(map(jnp.asarray, _gl_table(n_max)))
         parts, lower = [], jnp.zeros_like(t_cap)
         for i in range(tau.shape[0]):
-            endpoint = jnp.minimum(tau[i], t_cap)
             upper = jnp.minimum(2.0 * tau[i], t_cap)
             if i + 1 < tau.shape[0]:
                 upper = jnp.minimum(upper, 0.5 * (tau[i] + tau[i + 1]))
-            for outer in (lower, upper):
+            ends = (tau[i] - core[i], lower), (tau[i] + core[i], upper)
+            for edge, outer in ends:
+                endpoint = jnp.minimum(edge, t_cap)
                 parts.append(
                     _gl_clustered(table, self.n_near, endpoint, outer, kink)
                 )
@@ -197,7 +200,7 @@ class GaussLegendreIntegrator(Integrator):
         kink = jnp.where(empty, kink[widest], kink)
         k_node = jnp.where(empty, kvec[widest], kvec)
         tau = _singular_points(kernel, theta_k)
-        t, w_t = self._t_nodes(t_cap, tau, kink)
+        t, w_t = self._t_nodes(t_cap, tau, _core_widths(kernel, theta_k), kink)
         w_t = jnp.where(empty, 0.0, w_t)
 
         # unused slots repeat the heaviest node of their k, so the kernel is
@@ -216,7 +219,7 @@ class GaussLegendreIntegrator(Integrator):
             w_t[None] * 0.5 * s_up[None] * ws[:, None, None],
             k_node[None, None, :],
         )
-        if kernel.overline_Isq_delta is None or tau.size == 0:
+        if kernel.overline_Isq_resonance is None or tau.size == 0:
             return bulk, None
 
         inside = (tau[:, None] < t_cap[None]) & ~empty[None]
@@ -225,10 +228,10 @@ class GaussLegendreIntegrator(Integrator):
         else:
             d_up = jnp.ones((tau.shape[0], kvec.shape[0]))
         d_up = jnp.where(inside, d_up, 0.0)
-        delta = (
+        res = (
             0.5 * d_up[:, None] * (1.0 + xs[None, :, None]),
             tau[:, None, None],
             0.5 * d_up[:, None] * ws[None, :, None],
             k_node[None, None, :],
         )
-        return bulk, delta
+        return bulk, res

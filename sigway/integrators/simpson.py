@@ -5,7 +5,8 @@ import jax.numpy as jnp
 
 from sigway.integrators.base import (
     Integrator,
-    _delta_nodes_on_s_rule,
+    _core_widths,
+    _resonance_nodes_on_s_rule,
     _singular_points,
 )
 
@@ -88,7 +89,9 @@ class SimpsonIntegrator(Integrator):
     are clustered toward it by $t = \tau \pm \ell q^4$ with $q$ uniform, so a
     step, a $\log^2$ or an integrable $|t-\tau|^b$ ($b > -3/4$) singularity is
     integrated without loss of order, and the nodes move smoothly when $\tau$
-    moves with a parameter (constant $w$). Below the first point the segment
+    moves with a parameter (constant $w$). If the kernel declares a core
+    around $\tau$ (``kernel.t_core``), the two segments end at its edges and
+    the kernel supplies the integral over it. Below the first point the segment
     reaches down to ``t_min``; above the last it extends to $2\tau$, and a
     geometric segment carries the tail to ``t_max``. A kernel without singular
     points gets a linear segment on $[t_{\min}, 1]$ and a geometric one on
@@ -120,7 +123,7 @@ class SimpsonIntegrator(Integrator):
         self.t_max = t_max
         self.t_min = float(t_min)
 
-    def _t_nodes(self, tau, t_max):
+    def _t_nodes(self, tau, core, t_max):
         qn = jnp.linspace(0.0, 1.0, self.n_near)[:, None]
         wn = simpson_weights_uniform(qn[:, 0])[:, None]
         qn_pos = qn.at[0].set(0.5 * qn[1])
@@ -140,13 +143,14 @@ class SimpsonIntegrator(Integrator):
         else:
             parts, lower = [], lo
             for i in range(tau.shape[0]):
-                ti = clip(tau[i] * jnp.ones_like(t_max))
+                below = clip((tau[i] - core[i]) * jnp.ones_like(t_max))
+                above = clip((tau[i] + core[i]) * jnp.ones_like(t_max))
                 upper = 2.0 * tau[i]
                 if i + 1 < tau.shape[0]:
                     upper = jnp.minimum(upper, 0.5 * (tau[i] + tau[i + 1]))
                 upper = clip(upper * jnp.ones_like(t_max))
-                parts.append(_simpson_clustered(ti, lower, qn, wn, qn_pos))
-                parts.append(_simpson_clustered(ti, upper, qn, wn, qn_pos))
+                parts.append(_simpson_clustered(below, lower, qn, wn, qn_pos))
+                parts.append(_simpson_clustered(above, upper, qn, wn, qn_pos))
                 lower = upper
             parts.append(_simpson_geometric(lower, t_max, qf, wf))
         t = jnp.concatenate([p[0] for p in parts], axis=0)
@@ -157,7 +161,11 @@ class SimpsonIntegrator(Integrator):
         theta = (*theta_pz, *theta_k)
         t_max = self.t_max(kvec, *theta) if callable(self.t_max) else self.t_max
         t_max = jnp.broadcast_to(jnp.asarray(t_max, dtype=float), kvec.shape)
-        t, w_t = self._t_nodes(_singular_points(kernel, theta_k), t_max)
+        t, w_t = self._t_nodes(
+            _singular_points(kernel, theta_k),
+            _core_widths(kernel, theta_k),
+            t_max,
+        )
         s = jnp.linspace(0.0, 1.0, self.n_s)
         w_s = simpson_weights_uniform(s)
         bulk = (
@@ -166,4 +174,4 @@ class SimpsonIntegrator(Integrator):
             w_s[:, None, None] * w_t[None],
             kvec[None, None, :],
         )
-        return bulk, _delta_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k)
+        return bulk, _resonance_nodes_on_s_rule(kernel, s, w_s, kvec, theta_k)

@@ -117,10 +117,42 @@ The resonance sits at $c_s(u+v)=1$, $t = 1/\sqrt w - 1$, where $y=-1$.
 
 **Evaluation.** The bracket times $|1-y^2|^b$ is evaluated from a precomputed
 two-dimensional Chebyshev interpolant in $(b, y)$ over $b\in[-1/2, 1]$
-(`sigway.special`), which is fast, jittable and smooth in $w$. Against the
-hypergeometric series it agrees pointwise within $10^{-3}$ (median), and
-$\Omega_{\rm GW}$ within $2\times10^{-3}$ over the bulk of the spectrum.
+(`sigway.special`), which is fast, jittable and smooth in $w$. For
+$|y|<1/2$ the interpolant is of the function itself in $(b, y^2)$, since it
+vanishes at $w=1/3$, $y=0$; elsewhere it is of its logarithm in
+$\log|1-|y||$. Against the Legendre functions (mpmath) it agrees within
+$10^{-5}$ for $|y|<1$ and $10^{-4}$ for $|y|>1$.
 `python -m sigway.special._generate_constant_w_cheby` regenerates the table.
+
+The table covers $d = |1-|y|| \ge 10^{-4}$. Closer to the branch points
+$y=\pm1$ the bracket times $|1-y^2|^b$ is, up to $O(d)$,
+
+$$
+\pi^2 G = (p + q\,d^b)^2 \;\; (|y|>1), \qquad
+\pi^2 G = p^2 + 2pq\cos(\pi b)\,d^b + q^2 d^{2b} \;\; (|y|<1),
+$$
+
+$$
+q = \Gamma(-b)\frac{2b+3}{b+1}, \qquad
+p = 2^b\,\Gamma(b)\left[\frac{1}{\Gamma(2b+1)}
+    + \frac{2(b+2)}{(b+1)\,\Gamma(2b+3)}\right],
+$$
+
+which at $b=0$ is the $\ln^2 d$ of the radiation kernel. Two regions use it.
+
+* $y\to1$ is large $t$, the infrared tail of the spectrum below about
+  $f_{\rm peak}/100$. The kernel continues with the expansion there, which
+  gives $\Omega_{\rm GW}\propto f^{3-2|b|}$.
+* $y\to-1$ is the resonance, where $G\propto|t-t_{\rm res}|^{2b}$ diverges
+  for $w>1/3$, more steeply than any grid resolves as $w\to1$. The kernel
+  declares a core $|t-t_{\rm res}| < 10^{-4}/(4\sqrt w)$ (`t_core`) and
+  returns the integral of the expansion over it in closed form
+  (`overline_Isq_resonance`). `SimpsonIntegrator` and `GaussLegendreIntegrator`
+  end their clusters at the edges of the core and add that term. With
+  default settings $\Omega_{\rm GW}$ is then within $4\times10^{-4}$ of a
+  reference built from the Legendre functions for $0.05\le w\le0.95$. A
+  `GridIntegrator` grid running through the resonance does not get the core
+  term and is only accurate for $w\lesssim1/3$.
 
 ## Early matter domination
 

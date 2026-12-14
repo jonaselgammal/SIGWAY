@@ -58,8 +58,10 @@ for $w > 1/3$, an integrable divergence $|t-t_{\rm res}|^{b}$ with
 $b = (1-3w)/(1+3w) < 0$. After a sudden transition from matter
 domination the resonance becomes a delta function in $t$.
 
-Each kernel lists these points in `t_singular`, and a delta-function term in
-`overline_Isq_delta`. For a delta term the $t$ integral is trivial,
+Each kernel lists these points in `t_singular`, and a resonance term in
+`overline_Isq_resonance`: the coefficient of a delta function, or the
+kernel's own integral over a core of half-width `t_core` around the point.
+For a delta function the $t$ integral is trivial,
 
 $$
 \int\!\mathrm dt\;\delta(t-t_{\rm res})\,F(t,s) = F(t_{\rm res},s),

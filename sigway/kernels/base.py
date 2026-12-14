@@ -167,8 +167,16 @@ class Kernel:
     kernel that is not smooth in $t$ (a step, a logarithm or an integrable
     power-law divergence) says where in `t_singular`, so the integrators can
     split the $t$ integral there. A kernel with a delta-function term in $t$
-    also implements `overline_Isq_delta`, its coefficient at each of those
-    points.
+    also implements `overline_Isq_resonance`, its coefficient at each of
+    those points. A kernel whose divergence cannot be sampled declares a core
+    around the point in `t_core` and returns its own integral over that core
+    from `overline_Isq_resonance`.
+
+    `overline_Isq` integrated over the $(s, t)$ domain plus
+    `overline_Isq_resonance` summed over $s$ at each point of `t_singular`
+    must cover the $t$ axis exactly once. `t_core` gives the half-width of
+    the strip around each singular point that the resonance term accounts
+    for, zero for a delta function.
 
     Parameters
     ----------
@@ -189,10 +197,11 @@ class Kernel:
     param_names : tuple of str
         Names of any additional physical parameters the kernel requires
         beyond $(t, s, k)$, e.g. ``('etaR',)`` for the transition time.
-    overline_Isq_delta : callable or None
-        Coefficient of the delta-function term at each point of
-        `t_singular`, with the signature of `overline_Isq`; None if there is
-        none.
+    overline_Isq_resonance : callable or None
+        The resonance term: the coefficient of a delta function at each
+        point of `t_singular`, or the integral of $\overline{I^2}$ over the core
+        `t_core` around it, with the signature of `overline_Isq`; None if
+        there is neither.
     nonsmooth_params : tuple of str
         Kernel parameters whose gradient requires finite differences rather
         than JAX auto-differentiation.
@@ -210,7 +219,7 @@ class Kernel:
 
     k_dependent = False
     param_names = ()
-    overline_Isq_delta = None
+    overline_Isq_resonance = None
     # kernel params whose derivative needs finite differences (see
     # ScalarPerturbations.nonsmooth_params); none for the current kernels.
     nonsmooth_params = ()
@@ -248,8 +257,8 @@ class Kernel:
     def overline_Isq(self, t, s, k, *kparams):
         r"""Oscillation-averaged kernel $\overline{I^2}$ (smooth part).
 
-        Integrated over the whole $(t, s)$ domain. A delta-function term
-        in $t$, if there is one, is `overline_Isq_delta`.
+        Integrated over the $(t, s)$ domain outside the cores. The resonance
+        term, if there is one, is `overline_Isq_resonance`.
 
         Parameters
         ----------
@@ -292,5 +301,24 @@ class Kernel:
         -------
         tuple
             The singular points; empty for a smooth kernel.
+        """
+        return ()
+
+    def t_core(self, *kparams):
+        r"""Half-widths in $t$ of the cores around the points of `t_singular`.
+
+        `SimpsonIntegrator` and `GaussLegendreIntegrator` place no node
+        within a core. The kernel integrates $\overline{I^2}$ over it
+        analytically and returns the result from `overline_Isq_resonance`.
+
+        Parameters
+        ----------
+        *kparams :
+            The parameters listed in `param_names`.
+
+        Returns
+        -------
+        tuple
+            One half-width per singular point; empty for no cores.
         """
         return ()

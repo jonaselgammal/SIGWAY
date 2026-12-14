@@ -13,8 +13,9 @@ Subclass [Kernel][sigway.kernels.Kernel] and implement
 - `t_singular(*params)`: the points in $t$ where the kernel is not smooth (a
   step, a logarithm, an integrable divergence), which may depend on the
   parameters; the automatic integrators split the $t$ integral there;
-- `overline_Isq_delta(t, s, k, *params)`, if the kernel has a delta-function
-  term at those points;
+- `overline_Isq_resonance(t, s, k, *params)`, if the kernel has a resonance
+  term at those points: the coefficient of a delta function there, or the
+  kernel's own integral over a core of half-width `t_core(*params)`;
 - `norm(k, *params)`, if the prefactor depends on the parameters.
 
 Set `k_dependent = True` if the kernel depends on $k$, `differentiable = False`
@@ -59,5 +60,5 @@ wavenumbers the integrator needs and return a cheap `k -> P_zeta` callable, as
 Subclass [Integrator][sigway.integrators.Integrator] and implement
 `nodes(kernel, kvec, theta_pz, theta_k)`. It returns the bulk nodes
 `(s, t, w, k)`, arrays broadcastable to a common shape whose last axis is the
-output $k$, and the same for the kernel's delta-function term, or `None`. The
+output $k$, and the same for the kernel's resonance term, or `None`. The
 weighted sum, the compilation and the normalisation are shared.

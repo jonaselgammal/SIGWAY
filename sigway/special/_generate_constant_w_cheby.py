@@ -19,6 +19,11 @@ prefactor (in the kernel normalisation) tames the y=1 log-divergence; we
 branch-split at y=1 and use a ``log|1-y|`` coordinate to linearise the
 b-dependent ``|1-y|^{2b}`` cusp.
 
+For ``|y| < Y_SPLIT`` we fit ``G`` itself in ``(b, y^2)``. ``G`` vanishes at
+``b = 0, y = 0`` (the zero of the radiation kernel at u^2 + v^2 = 3), so
+``log G`` is singular there and a polynomial in b cannot follow it: a single
+``log G`` fit over all of ``|y| < 1`` was off by up to 15% for |y| < 0.03.
+
 Ground truth comes from the native series itself, evaluated only at the few
 hundred fit nodes with a high iteration count (exact to ~1e-13; cross-checked
 against mpmath near the boundary).
@@ -43,7 +48,9 @@ DELTA = 1e-4  # closest node to y=1 (|1-y| = DELTA); within this, norm
 # suppresses the contribution and the integrator effectively never samples
 YMAX = 1e6  # largest |y| covered on the y>1 branch
 # Chebyshev orders (number of coefficients) per axis, per branch.
-NB_A, NY_A = 32, 60  # y<1 branch
+Y_SPLIT = 0.5  # |y| below this: G in (b, y^2), above: log G in log|1-y|
+NB_I, NY_I = 24, 10  # |y| < Y_SPLIT
+NB_A, NY_A = 24, 50  # Y_SPLIT < |y| < 1
 NB_B, NY_B = 16, 40  # y>1 branch
 HItol, HImax = 1e-16, 60000  # high-precision series settings for ground truth
 
@@ -185,7 +192,8 @@ def _x_to_b(x):
 
 
 # coordinate for each branch: xi = normalised log|1-y|
-_LA_LO, _LA_HI = np.log(DELTA), np.log(1.0)  # y<1: |1-y| in [DELTA, 1]
+# Y_SPLIT<y<1: |1-y| in [DELTA, 1-Y_SPLIT]
+_LA_LO, _LA_HI = np.log(DELTA), np.log(1.0 - Y_SPLIT)
 _LB_LO, _LB_HI = np.log(DELTA), np.log(
     YMAX - 1.0
 )  # y>1: |y-1| in [DELTA, YMAX]
@@ -207,9 +215,17 @@ def _x_to_ygt1(x):
     return 1 + np.exp(_LB_LO + (x + 1) / 2 * (_LB_HI - _LB_LO))
 
 
-def _logG_lt1(bb, ay):
+def _x_to_yin(x):
+    return Y_SPLIT * np.sqrt((x + 1) / 2)
+
+
+def _G_lt1(bb, ay):
     t = np.array(term_lt1(jnp.array(bb), jnp.array(ay)))
-    return np.log((1 - ay**2) ** bb * t)
+    return (1 - ay**2) ** bb * t
+
+
+def _logG_lt1(bb, ay):
+    return np.log(_G_lt1(bb, ay))
 
 
 def _logG_gt1(bb, ay):
@@ -224,6 +240,20 @@ def build_branch(nb, ny, x_to_y, logG):
     BB, YY = np.meshgrid(B, Y, indexing="ij")
     F = logG(BB.ravel(), YY.ravel()).reshape(nb, ny)
     return cheb_coeffs_2d(F)
+
+
+def validate_inner(C):
+    """Absolute error of the inner block; G is O(1) there and has a zero."""
+    bden = np.linspace(B_MIN + 1e-3, B_MAX - 1e-3, 60)
+    xden = np.linspace(-1, 1, 400)
+    yden = _x_to_yin(xden)
+    errs = []
+    for b in bden:
+        ref = _G_lt1(np.full_like(yden, b), yden)
+        got = cheb_eval_2d(C, np.full_like(xden, _b_to_x(b)), xden)
+        errs.append(np.abs(got - ref))
+    print(f"  |y|<{Y_SPLIT}: coeffs {C.shape} -> max abserr {np.max(errs):.2e}")
+    return np.max(errs)
 
 
 def validate(C, x_to_y, y_to_x, logG, label):
@@ -246,7 +276,10 @@ def validate(C, x_to_y, y_to_x, logG, label):
 
 
 def main():
-    print("Building y<1 branch (Ferrer P, Q)...")
+    print("Building |y|<Y_SPLIT block (Ferrer P, Q)...")
+    Ci = build_branch(NB_I, NY_I, _x_to_yin, _G_lt1)
+    validate_inner(Ci)
+    print("Building Y_SPLIT<y<1 branch (Ferrer P, Q)...")
     Ca = build_branch(NB_A, NY_A, _x_to_ylt1, _logG_lt1)
     validate(Ca, _x_to_ylt1, _ylt1_to_x, _logG_lt1, "y<1")
     print("Building y>1 branch (Olver QL)...")
@@ -258,6 +291,8 @@ def main():
     out = os.path.join(outdir, "w_kernel_cheby.npz")
     np.savez(
         out,
+        coeffs_in=Ci,
+        y_split=Y_SPLIT,
         coeffs_lt1=Ca,
         coeffs_gt1=Cb,
         b_min=B_MIN,
