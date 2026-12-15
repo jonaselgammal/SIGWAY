@@ -47,6 +47,8 @@ method, `sigway.integrators`) — into an `OmegaGW` model
 (`sigway.spectrum`):
 
 ```python
+import jax
+jax.config.update("jax_enable_x64", True)   # the integrals need float64
 import jax.numpy as jnp
 from sigway.spectrum import OmegaGW
 from sigway.kernels import RadiationKernel

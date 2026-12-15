@@ -44,13 +44,13 @@ def I_sq_IRD_LV(t, s, k, kmax, etaR):
     s : jax.Array
         Dimensionless combination $s = u - v$.
     k : jax.Array
-        GW wave-number (Mpc$^{-1}$).
+        GW wave-number (s$^{-1}$).
     kmax : float
         Unused; accepted for a uniform kernel-core signature.  The $k_{\max}$
         cutoff of the scalar power spectrum bounds the $(t, s)$ domain via the
         perturbation spectrum, applied by the integrator, not here.
     etaR : float
-        Conformal time at the EMD → RD transition (Mpc).
+        Conformal time at the EMD → RD transition (s).
 
     Returns
     -------
@@ -93,12 +93,12 @@ def I_sq_IRD_res(t, s, k, kmax, etaR):
     s : jax.Array
         Dimensionless combination $s = u - v$.
     k : jax.Array
-        GW wave-number (Mpc$^{-1}$).
+        GW wave-number (s$^{-1}$).
     kmax : float
-        Cutoff wave-number (Mpc$^{-1}$); unused here, present for a uniform
+        Cutoff wave-number (s$^{-1}$); unused here, present for a uniform
         call signature.
     etaR : float
-        Conformal time at the EMD → RD transition (Mpc).
+        Conformal time at the EMD → RD transition (s).
 
     Returns
     -------
@@ -126,17 +126,14 @@ class InstantEMDKernel(Kernel):
     enhanced growth inside the horizon during the matter era; after the
     transition the sourcing of GWs continues in the radiation era.
 
-    The oscillation-averaged kernel receives two distinct contributions that
-    must be integrated separately:
+    The kernel has two parts:
 
-    1. **Smooth (large-$V$) part** — the bulk contribution from modes with
-       $u \sim v \gg 1$ (large $t$), evaluated via `I_sq_IRD_LV` in
-       `overline_Isq`.  It depends on $k$ and $\eta_R$ through
-       $x_R = k\,\eta_R$.
-    2. **Resonance term**, a delta function at $t = \sqrt{3} - 1$ (i.e.
-       $u + v = 1/c_s = \sqrt{3}$) from the sound-horizon resonance, via
-       `I_sq_IRD_res` in `overline_Isq_resonance` at the point given by
-       `t_singular`.
+    1. A smooth part from modes with $u \sim v \gg 1$ (large $t$),
+       `I_sq_IRD_LV` in `overline_Isq`. It depends on $k$ and $\eta_R$
+       through $x_R = k\,\eta_R$.
+    2. A delta function at the resonance $t = \sqrt{3} - 1$
+       ($u + v = 1/c_s = \sqrt{3}$), `I_sq_IRD_res` in
+       `overline_Isq_resonance`.
 
     The cutoff wave-number $k_{\max}$, which marks the end of the enhanced
     scalar power spectrum, is a property of the perturbation object (typically
@@ -159,9 +156,7 @@ class InstantEMDKernel(Kernel):
     k_dependent : bool
         Always ``True``; the kernel depends on $k$ through $x_R = k\,\eta_R$.
     param_names : tuple of str
-        ``('etaR',)`` — the conformal time of the EMD → RD transition must be
-        supplied as a kernel parameter when calling `overline_Isq` and
-        `overline_Isq_resonance`.
+        ``('etaR',)``, the conformal time of the transition.
     """
 
     k_dependent = True
@@ -185,9 +180,9 @@ class InstantEMDKernel(Kernel):
         s : jax.Array
             Dimensionless combination $s = u - v$.
         k : jax.Array
-            GW wave-number (Mpc$^{-1}$).
+            GW wave-number (s$^{-1}$).
         etaR : float
-            Conformal time at the EMD → RD transition (Mpc).
+            Conformal time at the EMD → RD transition (s).
 
         Returns
         -------
@@ -211,9 +206,9 @@ class InstantEMDKernel(Kernel):
         s : jax.Array
             Dimensionless combination $s = u - v$.
         k : jax.Array
-            GW wave-number (Mpc$^{-1}$).
+            GW wave-number (s$^{-1}$).
         etaR : float
-            Conformal time at the EMD → RD transition (Mpc).
+            Conformal time at the EMD → RD transition (s).
 
         Returns
         -------

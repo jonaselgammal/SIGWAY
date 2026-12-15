@@ -107,7 +107,7 @@ class ConstantWKernel(Kernel):
     Parameters
     ----------
     k_ref : float
-        Scale the amplitude is referred to (Mpc$^{-1}$). Pass the physical
+        Scale the amplitude is referred to (s$^{-1}$). Pass the physical
         $k_{\rm rh}$ for a physical $\mathcal{P}_\zeta$ amplitude, or a chosen
         pivot, in which case the fitted amplitude absorbs
         $(k_{\rm rh}/k_{\rm ref})^{b}$.

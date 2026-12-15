@@ -1,6 +1,6 @@
 site_name: SIGWAY
 site_description: Scalar-Induced Gravitational Wave AnalYsis
-site_url: https://jonaselgammal.github.io/SIGWAY/
+site_url: https://sigway.readthedocs.io/
 repo_url: https://github.com/jonaselgammal/SIGWAY
 repo_name: jonaselgammal/SIGWAY
 edit_uri: edit/main/docs/

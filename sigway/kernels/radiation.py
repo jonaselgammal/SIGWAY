@@ -43,7 +43,7 @@ def I_sq_RD(t, s, k):
     s : jax.Array
         Dimensionless combination $s = u - v$.
     k : jax.Array
-        GW wave-number (Mpc$^{-1}$); unused, present for a uniform call
+        GW wave-number (s$^{-1}$); unused, present for a uniform call
         signature across all kernel cores.
 
     Returns
@@ -104,7 +104,7 @@ class RadiationKernel(Kernel):
     `t_singular`.
 
     The default normalisation preset ``'RD'`` gives $\Omega_{\rm GW} h^2$ in
-    terms of today's radiation density via $c_g\,\Omega_{r,0}/6$.
+    terms of today's radiation density via $c_g\,\Omega_{r,0}h^2/6$.
 
     Parameters
     ----------
@@ -138,7 +138,7 @@ class RadiationKernel(Kernel):
         s : jax.Array
             Dimensionless combination $s = u - v$.
         k : jax.Array
-            GW wave-number (Mpc$^{-1}$); unused, accepted for a uniform call
+            GW wave-number (s$^{-1}$); unused, accepted for a uniform call
             signature.
         *kparams :
             Ignored (this kernel has no extra parameters).

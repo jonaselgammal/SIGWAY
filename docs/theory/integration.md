@@ -54,7 +54,7 @@ $$
 In radiation domination $c_s^2 = 1/3$ and $t_{\rm res} = \sqrt3-1$: the kernel
 has a logarithmic divergence there and a step. For constant $w$,
 $t_{\rm res} = 1/\sqrt w - 1$ moves with $w$; the kernel has a step there and,
-for $w > 1/3$, an integrable divergence $|t-t_{\rm res}|^{b}$ with
+for $w > 1/3$, an integrable divergence $|t-t_{\rm res}|^{2b}$ with
 $b = (1-3w)/(1+3w) < 0$. After a sudden transition from matter
 domination the resonance becomes a delta function in $t$.
 
@@ -80,7 +80,7 @@ $$
 
 with $q$ on a uniform (Simpson) or Gauss-Legendre grid on $[0,1]$ and $\ell$
 the segment length. Since $\mathrm dt = 4\ell q^3\,\mathrm dq$, a divergence
-$|t-\tau|^b$ becomes $q^{4b+3}$, which is bounded for $b \ge -3/4$, and a
+$|t-\tau|^p$ becomes $q^{4p+3}$, which is bounded for $p \ge -3/4$, and a
 logarithm or a step at $\tau$ sits at the end of a segment. The nodes are a
 smooth function of $\tau$, so a singular point that moves with a parameter
 moves the nodes with it, and $\Omega_{\rm GW}$ stays differentiable in that

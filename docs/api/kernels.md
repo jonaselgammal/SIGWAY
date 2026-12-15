@@ -58,9 +58,10 @@ $\tilde k_{\max} = 450$, $T_R = 100$ GeV) we measured:
   $4\times10^{-5}$ of its peak at $\tilde\beta = 10$ and less than $10^{-7}$
   at $\tilde\beta = 100$ and $1000$. The transfer table needs about 470
   nodes.
-- `n_near` = 40, 80 and 120 differ from `n_near=240` by about
-  $5\times10^{-3}$, $2\times10^{-3}$ and $10^{-3}$ of the peak. `n_s` and
-  `n_far` make no difference.
+- `n_near` = 40, 80 and 120 differ from `n_near=240` by about $10^{-2}$,
+  $4\times10^{-3}$ and $2\times10^{-3}$ of the peak at $\tilde\beta = 100$
+  and $1000$, and by somewhat less at $\tilde\beta = 10$. `n_s` and `n_far`
+  make no difference.
 
 To reach a given precision, double `n_near` until the spectrum changes by
 less than you need, then check the kernel the same way by halving

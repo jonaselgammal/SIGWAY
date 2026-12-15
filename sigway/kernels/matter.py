@@ -39,7 +39,7 @@ def I_sq_MD(t, s, k):
     s : jax.Array
         Dimensionless combination $s = u - v$ (unused).
     k : jax.Array
-        GW wave-number (Mpc$^{-1}$); unused.
+        GW wave-number (s$^{-1}$); unused.
 
     Returns
     -------
@@ -87,7 +87,7 @@ class PureMDKernel(Kernel):
         s : jax.Array
             Dimensionless combination $s = u - v$ (unused).
         k : jax.Array
-            GW wave-number (Mpc$^{-1}$); unused.
+            GW wave-number (s$^{-1}$); unused.
         *kparams :
             Ignored (this kernel has no extra parameters).
 

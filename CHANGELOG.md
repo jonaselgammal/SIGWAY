@@ -78,7 +78,7 @@ This release breaks the 1.x API. The changes and how to update are below.
   and is written in jax (jittable, differentiable in `k_max`).
 - Normalisation follows the paper: `polynomial(t, s)` is the geometric
   factor $\mathcal G$ without the former factor 2, and the norm presets are
-  $1/6$ (`'CT'`, `'bare'`) and $c_g\,\Omega_{r,0}/6$ (`'RD'`). Spectra are
+  $1/6$ (`'CT'`, `'bare'`) and $c_g\,\Omega_{r,0}h^2/6$ (`'RD'`). Spectra are
   unchanged.
 - `Kernel.resonant_t` and `overline_Isq_resonant` are replaced by
   `t_singular` and `overline_Isq_resonance`; `Kernel.jittable` by

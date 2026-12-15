@@ -4,8 +4,8 @@
 ![SIGWAY](assets/images/lockup_horizontal_dark.svg#only-dark){ .sigway-hero }
 
 **SIGWAY** (**S**calar-**I**nduced **G**ravitational **W**ave **A**nal**Y**sis) computes the
-stochastic gravitational-wave background induced **at second order** by primordial
-curvature perturbations — *scalar-induced gravitational waves* (SIGWs). It is under
+stochastic gravitational-wave background induced at second order by primordial
+curvature perturbations, *scalar-induced gravitational waves* (SIGWs). It is under
 active development by the LISA Cosmology Working Group; if you use it, please cite
 [arXiv:2501.11320](https://arxiv.org/abs/2501.11320).
 

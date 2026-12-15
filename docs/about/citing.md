@@ -8,8 +8,13 @@ If you use SIGWAY, please cite
 > Scalar-Induced Gravitational Waves with LISA*,
 > [arXiv:2501.11320](https://arxiv.org/abs/2501.11320).
 
-If you use `FiniteTransitionKernel`, please also cite the SIGWKernels code it
-calls.
+If you use `FiniteTransitionKernel`, please also cite the code it calls and
+state the version you used:
+
+> A. Ghaleb, *SIGWKernels*,
+> [github.com/ayagh19/SIGWKernels](https://github.com/ayagh19/SIGWKernels).
+
+Its `CITATION.cff` has the current entry.
 
 ## Contributors
 

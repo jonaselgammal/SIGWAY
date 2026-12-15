@@ -185,7 +185,7 @@ class Kernel:
         A string must be one of the preset keys (``'RD'``, ``'CT'``,
         ``'bare'``); a float is used as a constant; a callable must accept a
         wave-number array $k$ and return the prefactor.  The ``'RD'`` preset
-        gives today's astrophysical value $c_g\,\Omega_{r,0}/6$; ``'CT'``
+        gives today's astrophysical value $c_g\,\Omega_{r,0}h^2/6$; ``'CT'``
         and ``'bare'`` give the dimensionless $1/6$.  Defaults to the
         subclass ``_default_norm``.
 
@@ -234,7 +234,7 @@ class Kernel:
     def norm(self, k, *kparams):
         r"""Return the $\Omega_{\rm GW}$ overall prefactor evaluated at $k$.
 
-        For the ``'RD'`` preset this equals $c_g\,\Omega_{r,0}/6$, giving
+        For the ``'RD'`` preset this equals $c_g\,\Omega_{r,0}h^2/6$, giving
         $\Omega_{\rm GW} h^2$ directly in today's radiation background.  For
         ``'CT'`` / ``'bare'`` the prefactor is $1/6$, yielding a
         dimensionless result normalised to the radiation density.
@@ -245,7 +245,7 @@ class Kernel:
         Parameters
         ----------
         k : array-like
-            GW wave-number array (Mpc$^{-1}$).
+            GW wave-number array (s$^{-1}$).
 
         Returns
         -------
@@ -267,7 +267,7 @@ class Kernel:
         s : jax.Array
             Dimensionless combination $s = u - v \in [-1, 1]$.
         k : jax.Array
-            GW wave-number (Mpc$^{-1}$).
+            GW wave-number (s$^{-1}$).
         *kparams :
             Additional physical parameters listed in `param_names`
             (e.g. $\eta_R$ for
