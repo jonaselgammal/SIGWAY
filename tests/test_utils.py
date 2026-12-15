@@ -59,8 +59,10 @@ class TestUnits(unittest.TestCase):
         # compute H for some values of the the wavenumber kk
         H_k = kn.H_from_wavenumber(kk, N, H, 60, H[-1])
 
-        # check that the output is correct
-        self.assertEqual(np.sum(1 - H_k / HH), 0.0)
+        # numpy's interpolation on the stored k(N). The stored HH is not
+        # used: it was made with a jax whose interp dropped intervals
+        # narrower than 5e-32, and is wrong for k < 4e-32.
+        np.testing.assert_allclose(H_k, np.interp(kk, k_vals, H), rtol=1e-12)
 
     def test_loglog_exact_for_power_law(self):
         """log-log interpolation is exact for a power law; linear is not."""

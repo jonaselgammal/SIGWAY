@@ -58,7 +58,8 @@ _TOL = {
     # least portable quantity -> a loose "same ballpark" guard, atol-dominated.
     "single_final": (5e-2, 1e-3),
     "lograt": (1e-5, 0.0),
-    "k_rep": (0.0, 0.0),
+    # an input, equal up to the round-off of geomspace across jax versions
+    "k_rep": (1e-12, 0.0),
 }
 
 

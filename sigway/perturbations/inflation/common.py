@@ -196,7 +196,8 @@ def H_from_wavenumber(k, N, H, N_CMB, H_CMB):
     k_N_sorted = k_N[sorted_indices]
     H_N_sorted = H[sorted_indices]
 
-    # Interpolation using JAX's interp
-    H_k = jnp.interp(k, k_N_sorted, H_N_sorted)
+    # In units of the CMB scale: jax < 0.11 treats intervals of xp narrower
+    # than about 5e-32 as empty, which k in s^-1 can be.
+    H_k = jnp.interp(k / CMB_scale_k, k_N_sorted / CMB_scale_k, H_N_sorted)
 
     return H_k
