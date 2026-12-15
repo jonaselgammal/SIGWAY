@@ -1,8 +1,7 @@
 # sigway.perturbations
 
-The primordial curvature power spectrum $\mathcal{P}_\zeta(k)$. Choose one of the
-implementations — or subclass the base — and hand it to
-[OmegaGW][sigway.spectrum.OmegaGW].
+The primordial curvature power spectrum $\mathcal{P}_\zeta(k)$. Usage is in the
+[guide](../guide/perturbations.md).
 
 ## Base class
 
@@ -15,6 +14,6 @@ implementations — or subclass the base — and hand it to
 ::: sigway.perturbations.AnalyticPerturbations
     options:
       heading_level: 3
-::: sigway.perturbations.SingleFieldPerturbations
-    options:
-      heading_level: 3
+
+Spectra from solving a model of inflation are on
+[sigway.perturbations.inflation](inflation.md).

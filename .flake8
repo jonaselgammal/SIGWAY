@@ -1,5 +1,9 @@
 [flake8]
 max-line-length = 80
-extend-select = 
-exclude = 
+extend-select =
+exclude = docs/brand
 extend-ignore = E203
+# E402: config calls (matplotlib.use, jax.config.update) run between imports.
+per-file-ignores =
+    docs/generate_figures.py:E402
+    tests/generate_reference_spectra.py:E402

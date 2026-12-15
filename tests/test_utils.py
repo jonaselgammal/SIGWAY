@@ -3,10 +3,10 @@ import os
 import unittest
 import numpy as np
 import jax.numpy as jnp
-from scipy.integrate import simpson
 
 # Local
 from sigway import utils as ut
+from sigway.perturbations.inflation import common as kn
 
 # Load test data
 test_data = np.load(
@@ -29,91 +29,77 @@ class TestUnits(unittest.TestCase):
 
     def test_wavenumber_from_efolds_si_units(self):
         """
-        Test the function wavenumber_from_efolds_si_units from utils.py.
+        Test inflation.common.wavenumber_from_efolds_si_units.
 
         """
 
         # compute the wavenumber ks from the e-folds N and H
-        ks = ut.wavenumber_from_efolds_si_units(N, H, 60, H[-1])
+        ks = kn.wavenumber_from_efolds_si_units(N, H, 60, H[-1])
 
         # check that the output is correct
         self.assertAlmostEqual(np.sum(1 - k_vals / ks), 0.0, places=14)
 
     def test_efolds_from_wavenumber_si_units(self):
         """
-        Test the function efolds_from_wavenumber_si_units from utils.py.
+        Test inflation.common.efolds_from_wavenumber_si_units.
 
         """
 
         # compute the wavenumber ks from the e-folds N and H
-        NN = ut.efolds_from_wavenumber_si_units(k_vals, H, 60, H[-1])
+        NN = kn.efolds_from_wavenumber_si_units(k_vals, H, 60, H[-1])
 
         # check that the output is correct
         self.assertAlmostEqual(np.sum(NN - N), 0.0, places=15)
 
     def test_H_from_wavenumber(self):
         """
-        Test the function H_from_wavenumber from utils.py.
+        Test inflation.common.H_from_wavenumber.
         """
 
         # compute H for some values of the the wavenumber kk
-        H_k = ut.H_from_wavenumber(kk, N, H, 60, H[-1])
+        H_k = kn.H_from_wavenumber(kk, N, H, 60, H[-1])
 
-        # check that the output is correct
-        self.assertEqual(np.sum(1 - H_k / HH), 0.0)
+        # numpy's interpolation on the stored k(N). The stored HH is not
+        # used: it was made with a jax whose interp dropped intervals
+        # narrower than 5e-32, and is wrong for k < 4e-32.
+        np.testing.assert_allclose(H_k, np.interp(kk, k_vals, H), rtol=1e-12)
 
-    def test_simpson_uniform(self):
-        """
-        Test the function simpson_uniform from utils.py.
-        """
+    def test_loglog_exact_for_power_law(self):
+        """log-log interpolation is exact for a power law; linear is not."""
+        x_in = jnp.geomspace(1e-3, 1e0, 12)
+        y_in = 3.0 * x_in ** (-1.4)  # pure power law
+        x_out = jnp.geomspace(1.05e-3, 0.95e0, 60)
+        truth = 3.0 * np.asarray(x_out) ** (-1.4)
 
-        # check with even number of points
-        x1 = jnp.linspace(0.0, 1.0, 100)
-        y1 = x1**2
+        loglog = np.asarray(
+            ut.interpolate_spectrum(x_out, x_in, y_in, "loglog")
+        )
+        linear = np.asarray(
+            ut.interpolate_spectrum(x_out, x_in, y_in, "linear")
+        )
 
-        res_1 = simpson(y1, x=x1)
-        res_2 = ut.simpson_uniform(y1, x1)
+        self.assertLess(np.max(np.abs(loglog / truth - 1.0)), 1e-10)
+        self.assertGreater(np.max(np.abs(linear / truth - 1.0)), 1e-3)
 
-        # check that the output is correct
-        self.assertAlmostEqual(res_1 / res_2, 1.0, places=15)
+    def test_loglog_safe_when_y_hits_zero(self):
+        """log-log stays finite when y_in contains zeros (log(0) territory)."""
+        x_in = jnp.geomspace(1e-3, 1e0, 12)
+        y_in = jnp.array([0.0, 0.0] + [1.0] * 10)  # zeros at the low end
+        x_out = jnp.geomspace(1.05e-3, 0.95e0, 40)
+        out = np.asarray(ut.interpolate_spectrum(x_out, x_in, y_in, "loglog"))
+        self.assertTrue(np.all(np.isfinite(out)))
+        self.assertTrue(np.all(out >= 0.0))
 
-        # check with odd number of points
-        x1 = jnp.linspace(0.0, 1.0, 101)
-        y1 = x1**3
-
-        res_1 = simpson(y1, x=x1)
-        res_2 = ut.simpson_uniform(y1, x1)
-
-        # check that the output is correct
-        self.assertAlmostEqual(res_1 / res_2, 1.0, places=15)
-
-    def test_simpson_nonuniform(self):
-        """
-        Test the function simpson_nonuniform from utils.py.
-        """
-
-        # check with even number of points
-        x1 = jnp.geomspace(1.0, 10.0, 100)
-        y1 = x1**2
-
-        res_1 = simpson(y1, x=x1)
-        res_2 = ut.simpson_nonuniform(y1, x1)
-
-        # check that the output is correct
-        self.assertAlmostEqual(res_1 / res_2, 1.0, places=15)
-
-        # check with odd number of points
-        x1 = jnp.geomspace(1.0, 10.0, 101)
-        y1 = x1**3
-
-        res_1 = simpson(y1, x=x1)
-        res_2 = ut.simpson_nonuniform(y1, x1)
-
-        # check that the output is correct
-        self.assertAlmostEqual(res_1 / res_2, 1.0, places=15)
-
-        # check that the output is correct
-        self.assertAlmostEqual(res_1 / res_2, 1.0, places=15)
+    def test_linear_default_and_bad_mode(self):
+        """mode defaults to linear (== jnp.interp); unknown mode raises."""
+        x_in = jnp.linspace(1.0, 5.0, 5)
+        y_in = 2.0 * x_in + 1.0
+        x_out = jnp.linspace(1.0, 5.0, 9)
+        default = np.asarray(ut.interpolate_spectrum(x_out, x_in, y_in))
+        ref = np.asarray(jnp.interp(x_out, x_in, y_in))
+        np.testing.assert_array_equal(default, ref)
+        with self.assertRaises(ValueError):
+            ut.interpolate_spectrum(x_out, x_in, y_in, "log")
 
 
 if __name__ == "__main__":

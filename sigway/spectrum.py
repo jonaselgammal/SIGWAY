@@ -18,10 +18,12 @@ import jax
 import jax.numpy as jnp
 
 from sigway.integrators import SimpsonIntegrator
+from sigway.utils import interpolate_spectrum
 
 
 class OmegaGW:
-    r"""Scalar-induced gravitational-wave energy-density spectrum $\Omega_{\mathrm{GW}}(f)$.
+    r"""Scalar-induced gravitational-wave energy-density spectrum
+    $\Omega_{\mathrm{GW}}(f)$.
 
     Combines a primordial scalar power spectrum $\mathcal{P}_\zeta(k)$, a
     transfer kernel and a numerical integrator. The induced tensor power
@@ -29,7 +31,8 @@ class OmegaGW:
     $s\in[0,1]$ and $t\in[0,\infty)$,
 
     $$
-    \overline{\mathcal{P}_h(k)} = \int_0^{\infty}\!\mathrm{d}t \int_0^{1}\!\mathrm{d}s\;
+    \overline{\mathcal{P}_h(k)} =
+    \int_0^{\infty}\!\mathrm{d}t \int_0^{1}\!\mathrm{d}s\;
     \mathcal{N}(t,s)\,\overline{I^2(u,v,k\eta)}\;
     \mathcal{P}_\zeta(u k)\,\mathcal{P}_\zeta(v k),
     $$
@@ -52,29 +55,30 @@ class OmegaGW:
         cosmological background during GW production (radiation domination,
         early matter domination, …) and carries the overall normalisation. See
         [RadiationKernel][sigway.kernels.RadiationKernel] and
-        [Theory: the kernel](../theory/index.md#the-kernel).
+        [Theory: thermal histories](../theory/thermal_histories.md).
     integrator : Integrator, optional
-        Numerical integration strategy over $(s, t)$.  When omitted, a
-        [SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] is built
-        automatically from the ``s`` and ``t`` grids supplied below.
-    s : array-like or callable, optional
-        Grid of $s$ values passed to
-        [SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] when
-        ``integrator`` is not provided.  A callable receives
-        ``(k, *theta)`` and returns the grid dynamically.
-    t : array-like or callable, optional
-        Grid of $t$ values passed to
-        [SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] when
-        ``integrator`` is not provided.  A callable receives
-        ``(k, *theta)`` and returns the grid dynamically.
-    f : array-like, optional
-        A fixed internal frequency grid (Hz) used when ``upsample=True``.
-        The spectrum is computed on this coarser grid and then interpolated
-        onto the frequencies requested at call time — useful for speeding up
-        repeated evaluations at many different frequency arrays.
-    upsample : bool, optional
-        If ``True``, integrate on the fixed ``f`` grid and interpolate
-        results onto the call-time frequencies.  Requires ``f`` to be set.
+        Quadrature over $(s, t)$. Defaults to
+        [SimpsonIntegrator][sigway.integrators.SimpsonIntegrator] with its
+        default node counts; use
+        [GridIntegrator][sigway.integrators.GridIntegrator] for grids of your
+        own.
+    interp_grid : array-like, optional
+        A fixed internal frequency grid (Hz).  When provided, the (expensive)
+        integration is performed only on this grid and the result is
+        interpolated onto the frequencies requested at call time — useful for
+        speeding up repeated evaluations at many different, finer frequency
+        arrays.  When ``None`` (the default) the spectrum is integrated
+        directly at the call-time frequencies and no interpolation happens.
+    interp : {"linear", "loglog"}, optional
+        Interpolation used when ``interp_grid`` is set.  ``"linear"`` (the
+        default) interpolates $\Omega_{\mathrm{GW}}$ linearly in $f$;
+        ``"loglog"`` interpolates $\log\Omega_{\mathrm{GW}}$ linearly in
+        $\log f$, which is exact for a power law — pass a ``geomspace``
+        ``interp_grid`` to interpolate the spectrum in log–log space.
+        Non-positive spectrum values (a sharp cutoff, an underflowed tail, or
+        round-off noise) are floored to the smallest positive float before the
+        log, so ``"loglog"`` never returns ``nan``/``-inf``; it is best suited
+        to spectra that stay positive across ``interp_grid``.
 
     Attributes
     ----------
@@ -83,12 +87,13 @@ class OmegaGW:
     kernel : Kernel
         The transfer kernel object.
     integrator : Integrator
-        The numerical integrator (built from ``s``/``t`` if not supplied
-        directly).
-    f : jax.Array or None
-        Internal frequency grid for upsampling, or ``None``.
-    upsample : bool
-        Whether frequency-grid upsampling is active.
+        The quadrature over $(s, t)$.
+    interp_grid : jax.Array or None
+        Internal frequency grid the integration runs on, or ``None`` when the
+        spectrum is integrated directly at the call-time frequencies.
+    interp : str
+        Interpolation mode (``"linear"`` or ``"loglog"``) used when
+        ``interp_grid`` is set.
     parameter_names : tuple of str
         All free parameters of the model in evaluation order: perturbation
         parameters first, then kernel parameters.  Parameters must have
@@ -107,8 +112,7 @@ class OmegaGW:
     >>> def pz(k, logAs, logks):
     ...     return 10.0**logAs * jnp.exp(-0.5*(jnp.log(k/10**logks)/0.3)**2)
     >>> model = OmegaGW(AnalyticPerturbations(pz, ("logAs", "logks")),
-    ...                 RadiationKernel(),
-    ...                 s=jnp.linspace(0, 1, 10), t=jnp.geomspace(1e-4, 1e3, 800))
+    ...                 RadiationKernel())
     >>> omega = model(jnp.geomspace(1e-5, 1e-1, 200), -2.0, -2.0)
     """
 
@@ -117,26 +121,22 @@ class OmegaGW:
         perturbations,
         kernel,
         integrator=None,
-        s=None,
-        t=None,
-        f=None,
-        upsample=False,
+        interp_grid=None,
+        interp="linear",
     ):
         if integrator is None:
-            if s is None or t is None:
-                raise ValueError(
-                    "Provide either an integrator or both s and t grids."
-                )
-            integrator = SimpsonIntegrator(s, t)
+            integrator = SimpsonIntegrator()
         self.perturbations = perturbations
         self.kernel = kernel
         self.integrator = integrator
-        self.f = None if f is None else jnp.asarray(f)
-        self.upsample = upsample
-        if self.upsample and self.f is None:
+        self.interp_grid = (
+            None if interp_grid is None else jnp.asarray(interp_grid)
+        )
+        if interp not in ("linear", "loglog"):
             raise ValueError(
-                "upsample=True requires 'f' to be provided at construction."
+                "interp must be 'linear' or 'loglog', got {!r}.".format(interp)
             )
+        self.interp = interp
         pz_names = tuple(perturbations.param_names)
         k_names = tuple(kernel.param_names)
         collisions = set(pz_names) & set(k_names)
@@ -208,19 +208,20 @@ class OmegaGW:
         theta_pz, theta_k = self._split(theta)
 
         kvec_full = jnp.asarray(f) * 2 * jnp.pi
-        if self.upsample:
-            kvec = self.f * 2 * jnp.pi
+        if self.interp_grid is not None:
+            kvec = self.interp_grid * 2 * jnp.pi
         else:
             kvec = kvec_full
         res = self.integrator.integrate(
             self.kernel, self.perturbations, kvec, theta_pz, theta_k
         )
-        if self.upsample:
-            res = jnp.interp(kvec_full, kvec, res)
+        if self.interp_grid is not None:
+            res = interpolate_spectrum(kvec_full, kvec, res, self.interp)
         return self.kernel.norm(kvec_full, *theta_k) * res
 
     def jacobian(self, f, theta, fd_params=None):
-        r"""Compute the parameter derivatives $\partial\Omega_{\mathrm{GW}}(f_i)/\partial\theta_j$.
+        r"""Compute the parameter derivatives
+        $\partial\Omega_{\mathrm{GW}}(f_i)/\partial\theta_j$.
 
         Returns the Jacobian matrix needed to build a Fisher information matrix
         for forecasting parameter constraints.  For a detector with noise power
@@ -243,13 +244,14 @@ class OmegaGW:
         ``perturbations.nonsmooth_params`` and ``kernel.nonsmooth_params``;
         use ``fd_params`` to override.
 
-        If the *kernel* itself is non-jittable (e.g.
-        [FiniteTransitionKernel][sigway.kernels.FiniteTransitionKernel], a C++ black box),
-        it cannot be auto-differentiated at all, so *every* column is computed
-        by central finite differences.
+        If the kernel cannot be differentiated (``kernel.differentiable`` is
+        False, e.g.
+        [FiniteTransitionKernel][sigway.kernels.FiniteTransitionKernel], a
+        C++ call), *every* column is computed by central finite differences.
 
         Not available when the perturbation spectrum requires a full numerical
-        mode-function integration (e.g. [SingleFieldPerturbations][sigway.perturbations.SingleFieldPerturbations]).
+        mode-function integration (e.g.
+        [SingleFieldPerturbations][sigway.perturbations.SingleFieldPerturbations]).
 
         Parameters
         ----------
@@ -275,7 +277,8 @@ class OmegaGW:
         ------
         ValueError
             If the perturbation object does not support automatic
-            differentiation (e.g. [SingleFieldPerturbations][sigway.perturbations.SingleFieldPerturbations]).
+            differentiation (e.g.
+            [SingleFieldPerturbations][sigway.perturbations.SingleFieldPerturbations]).
         """
         if not getattr(self.perturbations, "jittable", True):
             raise ValueError(
@@ -283,11 +286,11 @@ class OmegaGW:
                 "perturbations (e.g. SingleFieldPerturbations)."
             )
         theta = jnp.asarray(theta)
-        if getattr(self.kernel, "jittable", True):
+        if self.kernel.differentiable:
             jac = jax.jacfwd(lambda th: self(f, *th))(theta)
             fd = self._nonsmooth if fd_params is None else fd_params
         else:
-            # opaque kernel: no autodiff at all, every column by central FD.
+            # opaque kernel: every column by central FD
             n_f = jnp.asarray(self(f, *theta)).shape[0]
             jac = jnp.zeros((n_f, theta.shape[0]))
             fd = self.parameter_names if fd_params is None else fd_params

@@ -1,7 +1,8 @@
 # sigway.integrators
 
-The integrator performs the double integral over the two internal momenta $s\in[0,1]$ and
-$t\in[0,\infty)$.
+The $(s,t)$ quadrature. How the nodes are placed is on
+[Theory: integration](../theory/integration.md), usage in the
+[guide](../guide/integration.md).
 
 ## Base class
 
@@ -9,8 +10,29 @@ $t\in[0,\infty)$.
     options:
       heading_level: 3
 
-## Simpson quadrature
+## Simpson on an automatic grid
 
 ::: sigway.integrators.SimpsonIntegrator
+    options:
+      heading_level: 3
+
+## Gauss-Legendre
+
+::: sigway.integrators.GaussLegendreIntegrator
+    options:
+      heading_level: 3
+
+## Simpson on your grid
+
+::: sigway.integrators.GridIntegrator
+    options:
+      heading_level: 3
+
+## Simpson weights
+
+::: sigway.integrators.simpson_weights_uniform
+    options:
+      heading_level: 3
+::: sigway.integrators.simpson_weights_nonuniform
     options:
       heading_level: 3

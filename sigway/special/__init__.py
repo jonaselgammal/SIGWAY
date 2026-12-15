@@ -8,7 +8,8 @@ Two flavours live here:
   but slow on a full grid.
 * :mod:`sigway.special.constant_w_cheby` -- a fast, differentiable Chebyshev
   approximation of the specific Legendre combination ``G(b, y)`` that backs the
-  constant equation-of-state kernel (``sigway.kernels.ConstantWKernel``).
+  constant equation-of-state kernel (``sigway.kernels.ConstantWKernel``), and
+  the closed-form integral of ``G`` across the resonance, where it diverges.
 
 This is the place to add further special functions or approximations (e.g. a
 ``*_table`` backend, or another function family) without cluttering the package
@@ -27,7 +28,7 @@ from sigway.special.legendre_series import (
     QplusQ_jax,
     QLplusQL_jax,
 )
-from sigway.special.constant_w_cheby import G_cheby
+from sigway.special.constant_w_cheby import FLOOR, G_cheby, G_core_mean
 
 __all__ = [
     "gamma_jax",
@@ -40,4 +41,6 @@ __all__ = [
     "QplusQ_jax",
     "QLplusQL_jax",
     "G_cheby",
+    "G_core_mean",
+    "FLOOR",
 ]

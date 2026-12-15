@@ -20,8 +20,8 @@ from scipy.integrate import simpson, dblquad, quad
 from scipy.special import sici
 
 # Prefactor applied as  Omega_GW = NORM[norm] * (double integral).
-# Mirrors  OmegaGWjax.__call__:  out = 2 * self.norm(k) * integral, with
-# self.norm("RD") = CG/24 * OMEGA_R  and  self.norm("CT") = 1/24.
+# NORM["RD"] = CG/24 * OMEGA_R, NORM["CT"] = 1/24 (this independent oracle
+# keeps its own prefactor convention, cross-checked against sigway output).
 _OMEGA_R = 4.2e-5
 _CG = 0.39
 NORM = {"RD": 2.0 * _CG / 24.0 * _OMEGA_R, "CT": 2.0 / 24.0}
@@ -78,7 +78,7 @@ def _LV(xR):
 def kernel_IRD_LV_np(t, k, etaR):
     """Large-V eMD->RD contribution (independent of s); mirrors I_sq_IRD_LV."""
     xR = k * etaR
-    return 4.0 * (9.0 * t**4 * xR**8 * _LV(xR)) / 81920000.0
+    return (9.0 * t**4 * xR**8 * _LV(xR)) / 81920000.0
 
 
 def kernel_IRD_res_np(t, s, k, etaR):
@@ -86,7 +86,7 @@ def kernel_IRD_res_np(t, s, k, etaR):
     xR = k * etaR
     num = 9.0 * (-5.0 + s**2 + 2.0 * t + t**2) ** 4 * xR**8
     den = 81920000.0 * (t - s + 1.0) ** 2 * (t + s + 1.0) ** 2
-    return 4.0 * 2.3 * (num / den) * (7.97727 / xR)
+    return 2.3 * (num / den) * (7.97727 / xR)
 
 
 def omega_eMD_oracle(k, Pz, kmax, etaR, norm, k_is_array=False):

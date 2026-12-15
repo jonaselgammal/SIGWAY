@@ -1,9 +1,19 @@
 site_name: SIGWAY
 site_description: Scalar-Induced Gravitational Wave AnalYsis
-site_url: https://jonaselgammal.github.io/SIGWAY/
+site_url: https://sigway.readthedocs.io/
 repo_url: https://github.com/jonaselgammal/SIGWAY
 repo_name: jonaselgammal/SIGWAY
 edit_uri: edit/main/docs/
+
+# Internal, git-ignored planning notes live in docs/dev/; never publish them.
+exclude_docs: |
+  dev/
+  brand/
+  generate_figures.py
+
+validation:
+  anchors: warn
+  unrecognized_links: warn
 
 theme:
   name: material
@@ -55,6 +65,9 @@ markdown_extensions:
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.details
+  - pymdownx.snippets:
+      base_path: !relative $config_dir
+      check_paths: true
   - pymdownx.tabbed:
       alternate_style: true
 
@@ -75,15 +88,33 @@ nav:
   - Home: index.md
   - Getting started:
       - Installation: getting-started/installation.md
-      - Simple example: examples/simple_example.md
-      - Components tour: examples/advanced_example.md
-  - Theory & modelling: theory/index.md
+      - Quickstart: getting-started/quickstart.md
+  - Guide:
+      - How a model is built: guide/model.md
+      - Scalar perturbations: guide/perturbations.md
+      - Thermal histories: guide/thermal_histories.md
+      - Integration: guide/integration.md
+      - Inference and differentiation: guide/inference.md
+      - Writing your own components: guide/extending.md
+  - Examples:
+      - Constant equation of state: examples/constant_w.md
+      - Early matter domination: examples/early_matter.md
+      - Binned spectrum: examples/binned.md
+  - Theory:
+      - Overview: theory/index.md
+      - Scalar perturbations: theory/perturbations.md
+      - Thermal histories: theory/thermal_histories.md
+      - Integration: theory/integration.md
+      - Non-Gaussianity: theory/non_gaussianity.md
   - API reference:
       - Overview: api/index.md
-      - Spectrum (OmegaGW): api/spectrum.md
-      - Perturbations: api/perturbations.md
+      - Spectrum: api/spectrum.md
+      - Scalar perturbations: api/perturbations.md
+      - Inflation: api/inflation.md
+      - Binned: api/binned.md
       - Kernels: api/kernels.md
       - Integrators: api/integrators.md
-      - Binned: api/binned_pzeta.md
-      - MS solver: api/ms_solver.md
       - Utilities: api/utils.md
+  - About:
+      - Citing and contributors: about/citing.md
+      - Changelog: about/changelog.md

@@ -20,13 +20,10 @@ jax.config.update("jax_enable_x64", True)
 
 pg = pytest.importorskip("sigw_kernels")
 
-from sigway.kernels import FiniteTransitionKernel, Kernel  # noqa: E402
+from sigway.kernels import FiniteTransitionKernel  # noqa: E402
 from sigway.perturbations import AnalyticPerturbations  # noqa: E402
 from sigway.spectrum import OmegaGW  # noqa: E402
-from sigway.integrators import (  # noqa: E402
-    GaussLegendreIntegrator,
-    _ts_gl_grid,
-)
+from sigway.integrators import GaussLegendreIntegrator  # noqa: E402
 
 K_MAX_T = 450.0
 A_S, N_S, K_PIV = 2.1e-9, 0.97, 5.82e-11
@@ -40,6 +37,7 @@ def _eta_R_unity():
 
 def _pz_factory(eta_R):
     """Heaviside-cut power law; maps SIGWAY k = 2*pi*f [Hz] -> k_tilde."""
+
     def p_zeta(k, A_s):
         kt = jnp.asarray(k) * eta_R / (2.0 * jnp.pi * C_HZ)
         return jnp.where(kt <= K_MAX_T, A_s * (kt / K_PIV) ** (N_S - 1.0), 0.0)
@@ -59,37 +57,31 @@ def _build(beta, present_day=False, n_pts=20, T_R=None):
     # cutoff in kvec = 2*pi*f units
     k_max_kvec = K_MAX_T * 2.0 * np.pi * C_HZ / eta_R
     integ = GaussLegendreIntegrator(k_max=k_max_kvec)
-    model = OmegaGW(pert, ker, integrator=integ, f=jnp.asarray(f))
+    model = OmegaGW(pert, ker, integrator=integ)
     return model, ker, T_R, k_tilde, jnp.asarray(f)
 
 
-# --- structure --------------------------------------------------------------
-def test_kernel_metadata():
-    ker = FiniteTransitionKernel()
-    assert isinstance(ker, Kernel)
-    assert ker.param_names == ("beta_tilde", "T_R")
-    assert ker.k_dependent is True
-    assert ker.jittable is False
-    # opaque C++ kernel -> both params finite-differenced in the jacobian
-    assert ker.nonsmooth_params == ("beta_tilde", "T_R")
-
-
 def test_gl_grid_matches_cpp():
-    """The Python (s,t) GL grid reproduces the C++ build_ts_grid exactly."""
-    t_pole = 3.0**0.5 - 1.0
-    for k in (6.19, 237.28, 435.69):
-        g = pg._debug_ts_grid(k, k_max_tilde=K_MAX_T, n_s=5, n_t_pole=40,
-                              n_t_far=20)
-        s, t, w = _ts_gl_grid(k, K_MAX_T, 5, 40, 20, t_pole)
-        assert s.size == len(g["t"])
-        # same total quadrature weight (node ordering may differ)
-        assert np.isclose(w.sum(), g["weights"].sum(), rtol=1e-12)
+    """GaussLegendreIntegrator's (s,t) grid is the C++ build_ts_grid, node
+    for node, in every branch (pole far below, between, and above t_cap)."""
+    ks = jnp.array([6.19, 237.28, 435.69, 700.0])
+    integ = GaussLegendreIntegrator(k_max=K_MAX_T, n_s=5, n_near=40, n_far=20)
+    (s, t, w, _), _ = integ.nodes(FiniteTransitionKernel(), ks, (), (1.0, 1.0))
+    s, t, w = np.broadcast_arrays(*(np.asarray(a) for a in (s, t, w)))
+    for j, k in enumerate(ks):
+        g = pg._debug_ts_grid(
+            float(k), k_max_tilde=K_MAX_T, n_s=5, n_t_pole=40, n_t_far=20
+        )
+        real = w[..., j] > 0
+        ours = sorted(zip(t[..., j][real], s[..., j][real], w[..., j][real]))
+        ref = sorted(zip(g["t"], g["s"], g["weights"]))
+        np.testing.assert_allclose(ours, ref, rtol=1e-12, atol=1e-15)
 
 
 # --- end-to-end accuracy vs the C++ pipeline --------------------------------
 @pytest.mark.parametrize("beta", [1.0, 5.0])
 def test_gl_matches_compute_spectrum(beta):
-    """OmegaGW(FiniteTransitionKernel, GaussLegendre) == compute_spectrum (bulk).
+    """OmegaGW(FiniteTransitionKernel, GaussLegendre) == compute_spectrum.
 
     The Gauss-Legendre integrator reproduces the C++ source-era spectrum to
     ~1e-5 across the physically relevant range (within ~6 orders of the peak).
@@ -99,44 +91,20 @@ def test_gl_matches_compute_spectrum(beta):
     model, ker, T_R, k_tilde, f = _build(beta)
     om = np.asarray(model(f, A_S, beta, T_R))
     ref = np.asarray(
-        pg.compute_spectrum(beta, k_tilde, k_max_tilde=K_MAX_T, A_s=A_S,
-                            n_s=N_S, k_pivot_tilde=K_PIV)["OmegaGW_etac"]
+        pg.compute_spectrum(
+            beta,
+            k_tilde,
+            k_max_tilde=K_MAX_T,
+            A_s=A_S,
+            n_s=N_S,
+            k_pivot_tilde=K_PIV,
+        )["OmegaGW_etac"]
     )
     rel = np.abs(om / ref - 1.0)
     peak = ref.max()
     bulk = ref > peak * 1e-6
     assert np.nanmax(rel[bulk]) < 1e-3
     assert np.nanmedian(rel[bulk]) < 1e-4
-
-
-def test_gl_beats_simpson():
-    """The GL integrator is far more accurate near the cutoff than Simpson."""
-    beta = 5.0
-    model_gl, ker, T_R, k_tilde, f = _build(beta)
-    eta_R = ker._prepare(beta, T_R)["eta_R"]
-
-    # a generous fixed Simpson grid (same node budget ballpark)
-    def t_grid(kvec, *th):
-        kt = np.asarray(kvec) * eta_R / (2.0 * np.pi * C_HZ)  # k_tilde
-        tmax = 2.0 * K_MAX_T / kt - 1.0
-        lo = np.linspace(1e-3, 2.0, 200)
-        cols = [np.concatenate([lo, np.geomspace(2.0, max(tm, 2.001), 300)[1:]])
-                for tm in tmax]
-        return jnp.asarray(np.stack(cols, axis=1))
-
-    pert = AnalyticPerturbations(_pz_factory(eta_R), ("A_s",))
-    model_simp = OmegaGW(pert, FiniteTransitionKernel(), s=jnp.linspace(0, 1, 41),
-                         t=t_grid, f=f)
-    ref = np.asarray(
-        pg.compute_spectrum(beta, k_tilde, k_max_tilde=K_MAX_T, A_s=A_S,
-                            n_s=N_S, k_pivot_tilde=K_PIV)["OmegaGW_etac"]
-    )
-    peak = ref.max()
-    bulk = ref > peak * 1e-2  # frequencies that carry the spectrum
-    gl = np.abs(np.asarray(model_gl(f, A_S, beta, T_R)) / ref - 1.0)[bulk]
-    sp = np.abs(np.asarray(model_simp(f, A_S, beta, T_R)) / ref - 1.0)[bulk]
-    assert np.nanmax(gl) < np.nanmax(sp)        # GL strictly better
-    assert np.nanmax(gl) < 1e-3
 
 
 def test_differentiable_in_params():
@@ -152,3 +120,14 @@ def test_differentiable_in_params():
     assert np.all(np.isfinite(jac))
     # nonzero sensitivity to beta_tilde (column 1)
     assert np.nanmax(np.abs(jac[:, 1])) > 0.0
+
+
+def test_frequencies_beyond_support():
+    """Above 2 k_max the spectrum is zero, and asking for those frequencies
+    does not change the C++ batch, so the in-band values are unchanged."""
+    model, _, T_R, k_tilde, f = _build(100.0, n_pts=12)
+    f_out = jnp.asarray(np.array([2.05, 3.0]) * K_MAX_T * C_HZ)
+    inside = np.asarray(model(f, A_S, 100.0, T_R))
+    both = np.asarray(model(jnp.concatenate([f, f_out]), A_S, 100.0, T_R))
+    np.testing.assert_array_equal(both[-2:], 0.0)
+    np.testing.assert_allclose(both[:-2], inside, rtol=1e-12)

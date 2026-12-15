@@ -1,0 +1,75 @@
+# Quickstart
+
+The smallest end-to-end calculation: take a **primordial curvature power spectrum**
+$\mathcal{P}_\zeta(k)$, pick a **kernel** (the transfer function for the source era), and
+get the **induced GW spectrum** $\Omega_{\mathrm{GW}}(f)$ — three objects composed into one
+`OmegaGW` model.
+
+```python
+import jax
+jax.config.update("jax_enable_x64", True)   # SIGW integrals need float64
+import jax.numpy as jnp
+
+from sigway.spectrum import OmegaGW
+from sigway.kernels import RadiationKernel
+from sigway.perturbations import AnalyticPerturbations
+```
+
+## 1. A primordial power spectrum
+
+We use a **log-normal peak**, a bump of curvature power around the scale
+$k_\star$. Its parameters `logAs`, `logDelta` and `logks` are the $\log_{10}$
+of the integrated amplitude $A_s$, the width $\Delta$ and the peak wavenumber
+$k_\star$:
+
+$$\mathcal{P}_\zeta(k) = \frac{A_s}{\sqrt{2\pi}\,\Delta}\,
+\exp\!\left[-\frac{\ln^2(k/k_\star)}{2\Delta^2}\right].$$
+
+```python
+def pzeta_lognormal(k, logAs, logDelta, logks):
+    As = 10.0**logAs
+    Delta = 10.0**logDelta
+    ks = 10.0**logks
+    norm = As / (jnp.sqrt(2 * jnp.pi) * Delta)
+    return norm * jnp.exp(-0.5 / Delta**2 * jnp.log(k / ks)**2)
+
+params = (-2.5, -0.30103, -2.0)   # logAs, logDelta, logks (peak at k=0.01)
+k = jnp.geomspace(1e-4, 1e0, 400)
+pzeta = pzeta_lognormal(k, *params)
+```
+
+![Log-normal P_zeta](../assets/images/figures/simple_pzeta_light.svg#only-light){ .example-fig }
+![Log-normal P_zeta](../assets/images/figures/simple_pzeta_dark.svg#only-dark){ .example-fig }
+
+## 2. Build the model
+
+Wrap the callable in `AnalyticPerturbations` (with its parameter names) and choose the
+**radiation-domination** kernel. The $(s,t)$ integral is done by the default `SimpsonIntegrator`; the
+[integration guide](../guide/integration.md) covers the others.
+
+```python
+perts = AnalyticPerturbations(
+    pzeta_lognormal, ("logAs", "logDelta", "logks")
+)
+model = OmegaGW(perts, RadiationKernel())
+
+model.parameter_names        # ('logAs', 'logDelta', 'logks')
+```
+
+## 3. Evaluate
+
+The model is callable — give it the frequencies and parameters (positional in
+`parameter_names` order, or by keyword). The first call JIT-compiles; later calls are fast.
+
+```python
+f = jnp.geomspace(1e-5, 1e-1, 200)
+omega = model(f, *params)    # == model(f, logAs=-2.5, logDelta=-0.30103, logks=-2.0)
+```
+
+![Induced GW spectrum](../assets/images/figures/simple_omega_light.svg#only-light){ .example-fig }
+![Induced GW spectrum](../assets/images/figures/simple_omega_dark.svg#only-dark){ .example-fig }
+
+---
+
+:material-download: **[Download this example as a notebook](quickstart.ipynb)**.
+Next: [how a model is built](../guide/model.md).

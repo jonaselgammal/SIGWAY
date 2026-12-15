@@ -173,9 +173,16 @@ trace/
 site/
 logo/
 
+# internal dev planning notes (not for the public repo)
+docs/dev/
+
 # keep brand/docs design assets tracked despite the global image ignores above
 !docs/assets/images/*.svg
 !docs/assets/images/*.png
 !docs/assets/images/*.ico
-!brand/*.svg
+!docs/brand/*.svg
 !docs/assets/images/figures/*.svg
+
+# Local analysis setups that need code outside this repository
+examples/finite_transition_SR_pzeta/
+examples/poltergeist_SR_pzeta/

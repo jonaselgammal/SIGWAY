@@ -26,6 +26,20 @@ pip install -e .
 
 Editable (`-e`) means changes to the source take effect without reinstalling.
 
+## The finite-transition kernel
+
+`FiniteTransitionKernel` calls the [SIGWKernels](https://github.com/ayagh19/SIGWKernels)
+C++ extension, which is built from source and needs a C++20 compiler, Boost and OpenMP:
+
+```bash
+git clone https://github.com/ayagh19/SIGWKernels.git
+pip install ./SIGWKernels
+```
+
+On macOS point CMake at Homebrew's OpenMP:
+`CMAKE_PREFIX_PATH=$(brew --prefix libomp) pip install ./SIGWKernels`. Everything else
+in SIGWAY works without it.
+
 !!! tip "Use float64"
     SIGW integrals span many orders of magnitude. Enable double precision **before** any
     other JAX call, at the top of your script or notebook:
@@ -47,10 +61,8 @@ from sigway.perturbations import AnalyticPerturbations
 model = OmegaGW(
     AnalyticPerturbations(lambda k, A: A * jnp.ones_like(k), ("A",)),
     RadiationKernel(),
-    s=jnp.linspace(0.0, 1.0, 10),
-    t=jnp.geomspace(1e-4, 1e2, 200),
 )
 print(model.parameter_names)        # ('A',)
 ```
 
-If that prints `('A',)` you're ready for the [simple example](../examples/simple_example.ipynb).
+If that prints `('A',)` you're ready for the [Quickstart](quickstart.md).

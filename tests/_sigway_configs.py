@@ -4,7 +4,7 @@ These are the parameter sets that produced the published figures (extracted from
 ``insert_name_here/examples/template/*`` and the in-repo example notebooks
 ``examples/template_pipeline.ipynb`` / ``examples/sigw_pipeline.ipynb``).
 
-Both the reference generator (``scripts/generate_reference_spectra.py``)
+Both the reference generator (``generate_reference_spectra.py``)
 and the regression tests import this module, so a test can never silently use a
 configuration that differs from the one used to generate its stored fixture.
 
@@ -19,18 +19,18 @@ identical closed form:
 The names and underscore prefix keep pytest from collecting this file as tests.
 """
 
+from typing import Any
+
 import numpy as np
 import jax
 import jax.numpy as jnp
 from jax import jit
 
 from sigway.spectrum import OmegaGW
-from sigway.perturbations import (
-    AnalyticPerturbations,
-    SingleFieldPerturbations,
-)
+from sigway.integrators import GridIntegrator
+from sigway.perturbations import AnalyticPerturbations
 from sigway.kernels import RadiationKernel, InstantEMDKernel
-from sigway.ms_solver import SingleFieldSolver
+from sigway.perturbations import SingleFieldPerturbations
 
 jax.config.update("jax_enable_x64", True)
 
@@ -286,7 +286,7 @@ def usr_potential(phi, a, lam, v, nfac):
     )
 
 
-USR_CONFIG = dict(
+USR_CONFIG: dict[str, Any] = dict(
     phi0=3.0,
     pi0=0.0,
     N_CMB_to_end=58.0,
@@ -341,14 +341,12 @@ def perturbations_for(name):
     """The ScalarPerturbations object for a config (analytic or MS)."""
     if name == "usr_ms":
         cfg = USR_CONFIG
-        solver = SingleFieldSolver(
+        return SingleFieldPerturbations(
             usr_potential,
+            ("a", "lam", "v", "nfac"),
             phi0=cfg["phi0"],
-            pi0=cfg["pi0"],
             N_CMB_to_end=cfg["N_CMB_to_end"],
-            k=jnp.array(cfg["k_solver"]),
         )
-        return SingleFieldPerturbations(solver, ("a", "lam", "v", "nfac"))
     if name == "emd_imd2rd":
         return AnalyticPerturbations(
             pzeta_heaviside2, ("As", "kmax"), nonsmooth_params=("kmax",)
@@ -371,17 +369,15 @@ def build_model(name):
         return OmegaGW(
             perturbations_for(name),
             kernel_for(name),
-            s=jnp.array(cfg["s"]),
-            t=usr_t_grid(nf=len(cfg["f"])),
-            f=jnp.array(cfg["f"]),
-            upsample=True,
+            integrator=GridIntegrator(
+                jnp.array(cfg["s"]), usr_t_grid(nf=len(cfg["f"]))
+            ),
+            interp_grid=jnp.array(cfg["f"]),
         )
     cfg = ANALYTIC_CONFIGS[name]
     return OmegaGW(
         perturbations_for(name),
         kernel_for(name),
-        s=jnp.array(cfg["s"]),
-        t=cfg["t"],
-        f=jnp.array(cfg["f"]),
-        upsample=True,
+        integrator=GridIntegrator(jnp.array(cfg["s"]), cfg["t"]),
+        interp_grid=jnp.array(cfg["f"]),
     )

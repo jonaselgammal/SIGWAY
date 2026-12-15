@@ -1,5 +1,5 @@
 # Reference Omega_GW spectra
-Regenerate with `python scripts/generate_reference_spectra.py`.
+Regenerate with `python tests/generate_reference_spectra.py`.
 Each `.npz` holds `f`, `omega_gw`, `params`, the validation arrays (`val_f/val_sigway/val_oracle/val_relerr`) and a JSON `meta`.
 Every spectrum is validated against an **independent** numpy/scipy oracle (`tests/_sigway_oracle.py`) sharing no code with `sigway`.
 
