@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (2.0)
+## 2.0.0 (2026-12-15)
 
 This release breaks the 1.x API. The changes and how to update are below.
 
